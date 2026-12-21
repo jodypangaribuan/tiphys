@@ -21,6 +21,9 @@ tiphys/
 │   ├── tiphys-ssh/
 │   │   └── src/             # session, sftp, drift (#6), scratchpad (#7),
 │   │                        # broadcast (#8), topology (#11), tunnel (#12)
+│   ├── tiphys-store/
+│   │   └── src/             # SQLCipher + FTS5, rusqlite_migration, OS keyring,
+│   │                        # WAL DatabaseWorker, PostgreSQL-ready repo traits
 │   ├── tiphys-sync/
 │   │   └── src/             # diff (#5, #6), snapshot (#2, #5)
 │   ├── tiphys-cli/          # clap CLI companion (`tiphys`)
@@ -77,7 +80,7 @@ Use the relevant skill in `.agents/skills/` whenever working on that layer:
 
 - **Conventional Commits** required: `<type>(<scope>): <imperative summary>`
   - Allowed types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `chore`, `build`, `ci`, `security`
-  - Recommended scopes: `core`, `ssh`, `sync`, `cli`, `mcp`, `tauri`, `ui`, `hosts`, `terminal`, `sftp`, `guardrails`, `time-machine`, `drift`, `broadcast`, `memory`, `topology`, `tunnels`, `incidents`, `radar`, `sharing`, `docs`, `ci`, `deps`
+  - Recommended scopes: `core`, `ssh`, `store`, `sync`, `cli`, `mcp`, `tauri`, `ui`, `hosts`, `terminal`, `sftp`, `guardrails`, `time-machine`, `drift`, `broadcast`, `memory`, `topology`, `tunnels`, `incidents`, `radar`, `sharing`, `docs`, `ci`, `deps`
   - Keep subject lowercase, imperative mood, max 72 characters, no trailing period.
   - Add a short body explaining *why* (not just *what*) whenever a change spans multiple files or alters behavior/security invariants.
   - Mark breaking changes with `!` (for example `feat(core)!: change vault schema v2`).

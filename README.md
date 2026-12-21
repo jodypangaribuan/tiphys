@@ -19,6 +19,7 @@ tiphys/
 │   ├── tiphys-core/   # Host/key isolation, SSH config parser, firewall, redaction, dead-man,
 │   │                  # validators, output lens, command memory, radar, incident bundles, sharing
 │   ├── tiphys-ssh/    # Async SSH/SFTP, drift diff, scratchpad, canary broadcast, topology, tunnels
+│   ├── tiphys-store/  # Local-first SQLite + SQLCipher, FTS5, migrations, OS keyring, WAL worker
 │   ├── tiphys-sync/   # Config Time Machine line diffing & encrypted snapshot store traits
 │   ├── tiphys-cli/    # Scriptable CLI companion (`tiphys`)
 │   └── tiphys-mcp/    # Scoped MCP server scaffold (`tiphys-mcp`)
