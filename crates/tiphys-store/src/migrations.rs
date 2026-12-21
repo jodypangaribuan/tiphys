@@ -83,6 +83,20 @@ pub fn vault_migrations() -> Migrations<'static> {
                 ON config_snapshots (host_alias, remote_path, captured_at DESC);
             ",
         ),
+        M::up(
+            "
+            CREATE TABLE inventory (
+                workspace TEXT NOT NULL CHECK(length(trim(workspace)) > 0),
+                target_id TEXT NOT NULL CHECK(length(trim(target_id)) > 0),
+                provider TEXT NOT NULL CHECK(length(trim(provider)) > 0),
+                alias TEXT NOT NULL CHECK(length(trim(alias)) > 0),
+                folder TEXT NOT NULL,
+                tags TEXT NOT NULL CHECK(json_type(tags) = 'array'),
+                PRIMARY KEY (workspace, target_id)
+            ) WITHOUT ROWID;
+            CREATE INDEX inventory_alias ON inventory (workspace, alias COLLATE NOCASE);
+            ",
+        ),
     ])
 }
 

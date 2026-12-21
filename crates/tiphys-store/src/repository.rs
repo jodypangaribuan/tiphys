@@ -4,7 +4,23 @@
 //! Future team deployments can implement the same traits backed by PostgreSQL.
 
 use crate::error::Result;
-use tiphys_core::{CommandRecord, HostProfile};
+use tiphys_core::{CommandRecord, HostProfile, connection::InventoryEntry};
+
+/// Workspace catalog, independent of the existing SSH profile repository.
+pub trait InventoryRepository: Send + Sync {
+    /// Save metadata without overwriting another workspace or changing a provider.
+    fn upsert_entry(
+        &self,
+        entry: InventoryEntry,
+    ) -> impl std::future::Future<Output = Result<()>> + Send;
+
+    /// Search one workspace by literal alias, folder, provider or tag substring.
+    fn search_inventory(
+        &self,
+        workspace: &str,
+        query: &str,
+    ) -> impl std::future::Future<Output = Result<Vec<InventoryEntry>>> + Send;
+}
 
 /// Persistence contract for managed SSH host profiles.
 pub trait HostRepository: Send + Sync {

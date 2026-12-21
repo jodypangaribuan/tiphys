@@ -5,13 +5,13 @@
 
 use crate::error::{Result, StoreError};
 use crate::migrations::apply_migrations;
-use crate::repository::{CommandMemoryRepository, HostRepository};
+use crate::repository::{CommandMemoryRepository, HostRepository, InventoryRepository};
 use rusqlite::{Connection, params};
 use std::path::PathBuf;
-use std::sync::mpsc::{self, SyncSender};
+use std::sync::mpsc::sync_channel;
 use std::thread;
-use tiphys_core::{CommandRecord, Environment, HostProfile};
-use tokio::sync::oneshot;
+use tiphys_core::{CommandRecord, Environment, HostProfile, connection::InventoryEntry};
+use tokio::sync::{mpsc, oneshot};
 use zeroize::Zeroizing;
 
 const DEFAULT_CHANNEL_CAPACITY: usize = 64;
@@ -25,6 +25,15 @@ pub struct DatabaseConfig {
 }
 
 enum DbRequest {
+    UpsertEntry {
+        entry: InventoryEntry,
+        reply: oneshot::Sender<Result<()>>,
+    },
+    SearchInventory {
+        workspace: String,
+        query: String,
+        reply: oneshot::Sender<Result<Vec<InventoryEntry>>>,
+    },
     UpsertHost {
         host: HostProfile,
         reply: oneshot::Sender<Result<()>>,
@@ -52,14 +61,15 @@ enum DbRequest {
 /// Cloneable async handle communicating with the single SQLCipher WAL worker thread.
 #[derive(Clone)]
 pub struct DatabaseWorker {
-    sender: SyncSender<DbRequest>,
+    sender: mpsc::Sender<DbRequest>,
 }
 
 impl DatabaseWorker {
     /// Open and migrate the SQLCipher database on a dedicated worker thread.
+    /// This waits for migrations. Async callers should start it via a blocking task.
     pub fn spawn(config: DatabaseConfig) -> Result<Self> {
-        let (sender, receiver) = mpsc::sync_channel::<DbRequest>(DEFAULT_CHANNEL_CAPACITY);
-        let (ready_tx, ready_rx) = mpsc::sync_channel::<Result<()>>(1);
+        let (sender, mut receiver) = mpsc::channel::<DbRequest>(DEFAULT_CHANNEL_CAPACITY);
+        let (ready_tx, ready_rx) = sync_channel::<Result<()>>(1);
 
         thread::Builder::new()
             .name("tiphys-db-worker".to_owned())
@@ -71,13 +81,14 @@ impl DatabaseWorker {
                         return;
                     }
                 };
+                drop(config);
                 if let Err(err) = apply_migrations(&mut conn) {
                     let _ = ready_tx.send(Err(err));
                     return;
                 }
                 let _ = ready_tx.send(Ok(()));
 
-                while let Ok(request) = receiver.recv() {
+                while let Some(request) = receiver.blocking_recv() {
                     handle_request(&conn, request);
                 }
             })
@@ -92,52 +103,69 @@ impl DatabaseWorker {
 
     /// Return the linked SQLCipher version string reported by `PRAGMA cipher_version`.
     pub async fn cipher_version(&self) -> Result<String> {
-        let (reply, rx) = oneshot::channel();
-        self.send(DbRequest::CipherVersion { reply })?;
-        rx.await.map_err(|_| StoreError::WorkerClosed)?
+        self.request(|reply| DbRequest::CipherVersion { reply })
+            .await
     }
 
     /// Return the active SQLite journal mode (expected: `wal`).
     pub async fn journal_mode(&self) -> Result<String> {
-        let (reply, rx) = oneshot::channel();
-        self.send(DbRequest::JournalMode { reply })?;
-        rx.await.map_err(|_| StoreError::WorkerClosed)?
+        self.request(|reply| DbRequest::JournalMode { reply }).await
     }
 
-    fn send(&self, req: DbRequest) -> Result<()> {
-        self.sender.send(req).map_err(|_| StoreError::WorkerClosed)
+    // Wait for queue capacity without blocking the executor that owns the caller.
+    async fn request<T>(
+        &self,
+        build: impl FnOnce(oneshot::Sender<Result<T>>) -> DbRequest,
+    ) -> Result<T> {
+        let (reply, rx) = oneshot::channel();
+        self.sender
+            .send(build(reply))
+            .await
+            .map_err(|_| StoreError::WorkerClosed)?;
+        rx.await.map_err(|_| StoreError::WorkerClosed)?
+    }
+}
+
+impl InventoryRepository for DatabaseWorker {
+    async fn upsert_entry(&self, entry: InventoryEntry) -> Result<()> {
+        self.request(|reply| DbRequest::UpsertEntry { entry, reply })
+            .await
+    }
+
+    async fn search_inventory(&self, workspace: &str, query: &str) -> Result<Vec<InventoryEntry>> {
+        self.request(|reply| DbRequest::SearchInventory {
+            workspace: workspace.to_owned(),
+            query: query.to_owned(),
+            reply,
+        })
+        .await
     }
 }
 
 impl HostRepository for DatabaseWorker {
     async fn upsert_host(&self, host: HostProfile) -> Result<()> {
-        let (reply, rx) = oneshot::channel();
-        self.send(DbRequest::UpsertHost { host, reply })?;
-        rx.await.map_err(|_| StoreError::WorkerClosed)?
+        self.request(|reply| DbRequest::UpsertHost { host, reply })
+            .await
     }
 
     async fn list_hosts(&self) -> Result<Vec<HostProfile>> {
-        let (reply, rx) = oneshot::channel();
-        self.send(DbRequest::ListHosts { reply })?;
-        rx.await.map_err(|_| StoreError::WorkerClosed)?
+        self.request(|reply| DbRequest::ListHosts { reply }).await
     }
 }
 
 impl CommandMemoryRepository for DatabaseWorker {
     async fn record_command(&self, record: CommandRecord) -> Result<i64> {
-        let (reply, rx) = oneshot::channel();
-        self.send(DbRequest::RecordCommand { record, reply })?;
-        rx.await.map_err(|_| StoreError::WorkerClosed)?
+        self.request(|reply| DbRequest::RecordCommand { record, reply })
+            .await
     }
 
     async fn search_commands(&self, query: &str, limit: usize) -> Result<Vec<CommandRecord>> {
-        let (reply, rx) = oneshot::channel();
-        self.send(DbRequest::SearchCommands {
+        self.request(|reply| DbRequest::SearchCommands {
             query: query.to_owned(),
             limit,
             reply,
-        })?;
-        rx.await.map_err(|_| StoreError::WorkerClosed)?
+        })
+        .await
     }
 }
 
@@ -159,6 +187,16 @@ fn open_encrypted(config: &DatabaseConfig) -> Result<Connection> {
 
 fn handle_request(conn: &Connection, request: DbRequest) {
     match request {
+        DbRequest::UpsertEntry { entry, reply } => {
+            let _ = reply.send(crate::inventory::upsert(conn, &entry));
+        }
+        DbRequest::SearchInventory {
+            workspace,
+            query,
+            reply,
+        } => {
+            let _ = reply.send(crate::inventory::search(conn, &workspace, &query));
+        }
         DbRequest::UpsertHost { host, reply } => {
             let _ = reply.send(upsert_host_sync(conn, &host));
         }
@@ -334,6 +372,28 @@ mod tests {
             .unwrap()
             .as_nanos();
         std::env::temp_dir().join(format!("tiphys-store-{label}-{nanos}.sqlite"))
+    }
+
+    #[tokio::test]
+    async fn worker_should_round_trip_inventory_in_one_workspace() -> Result<()> {
+        let worker = DatabaseWorker::spawn(DatabaseConfig {
+            path: ":memory:".into(),
+            encryption_key: Zeroizing::new("test-only".into()),
+        })?;
+        let item = InventoryEntry {
+            target: tiphys_core::connection::TargetId {
+                workspace: "lab".into(),
+                id: "one".into(),
+            },
+            provider: "ssh".into(),
+            alias: "test".into(),
+            folder: "nodes".into(),
+            tags: vec!["web".into()],
+        };
+        worker.upsert_entry(item.clone()).await?;
+        assert_eq!(worker.search_inventory("lab", "web").await?, vec![item]);
+        assert!(worker.search_inventory("other", "").await?.is_empty());
+        Ok(())
     }
 
     #[tokio::test]

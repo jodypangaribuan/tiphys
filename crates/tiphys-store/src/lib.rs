@@ -9,6 +9,7 @@
 
 pub mod credentials;
 pub mod error;
+mod inventory;
 pub mod migrations;
 pub mod repository;
 pub mod worker;
@@ -16,5 +17,5 @@ pub mod worker;
 pub use credentials::{CredentialStore, KeyringCredentialStore};
 pub use error::{Result, StoreError};
 pub use migrations::{apply_migrations, vault_migrations};
-pub use repository::{CommandMemoryRepository, HostRepository};
+pub use repository::{CommandMemoryRepository, HostRepository, InventoryRepository};
 pub use worker::{DatabaseConfig, DatabaseWorker};

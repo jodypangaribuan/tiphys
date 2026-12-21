@@ -12,6 +12,14 @@ pub enum StoreError {
     #[error("database error: {0}")]
     Sqlite(#[from] rusqlite::Error),
 
+    /// A target cannot change its connection provider in place.
+    #[error("target already belongs to a different provider")]
+    ProviderMismatch,
+
+    /// Inventory tags could not be serialized.
+    #[error("invalid inventory tags")]
+    InvalidTags(#[from] serde_json::Error),
+
     /// Schema migration error.
     #[error("migration error: {0}")]
     Migration(#[from] rusqlite_migration::Error),
