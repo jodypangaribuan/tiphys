@@ -43,6 +43,7 @@ Use the relevant skill in `.agents/skills/` whenever working on that layer:
 - Tauri 2 commands, IPC, capabilities, security: `tauri-v2`
 - React 19 performance and UI quality: `vercel-react-best-practices`, `frontend-design`, `tailwind-v4-shadcn`
 - MCP server design: `mcp-builder`
+- Docker builds, Compose wiring, and project hygiene: `docker-build-strategies`, `docker-compose-patterns`, `docker-project-foundations`
 - Security auditing (SSH, vault, firewall, sharing): `security-review`
 
 ## Rust Standards
