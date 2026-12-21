@@ -54,11 +54,39 @@ const views = {
 };
 export function Workspace({
   page,
+  tabs = [],
+  inspectedHostId,
+  onInspectHost,
+  onNewHost,
+  onEditHost,
+  onDeleteHost,
+  onNavigateHost,
   ...props
 }: WorkspaceProps & {
   page: Exclude<NavSectionId, 'terminal'>;
+  tabs?: PreviewHost[];
+  inspectedHostId?: string;
+  onInspectHost?: (id: string) => void;
+  onNewHost?: () => void;
+  onEditHost?: (host: PreviewHost) => void;
+  onDeleteHost?: (host: PreviewHost) => void;
+  onNavigateHost?: (id: NavSectionId, target: PreviewHost) => void;
   onPick: (host: PreviewHost) => void;
 }) {
+  if (page === 'inventory') {
+    return (
+      <Inventory
+        {...props}
+        tabs={tabs}
+        inspectedHostId={inspectedHostId}
+        onInspectHost={onInspectHost}
+        onNewHost={onNewHost}
+        onEditHost={onEditHost}
+        onDeleteHost={onDeleteHost}
+        onNavigateHost={onNavigateHost}
+      />
+    );
+  }
   const View = views[page];
   return <View {...props} />;
 }

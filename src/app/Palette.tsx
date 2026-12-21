@@ -1,31 +1,48 @@
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { useCustomization } from '@/shared/customization';
+import { usePreviewHosts } from '@/shared/hosts';
+import { Search } from '@/shared/icons';
 import type { NavSectionId, PreviewHost } from '@/shared/types';
-import { demoHosts } from '@/shared/preview';
 import { pages, ids, modifier } from './navigation';
 export function Palette({
+  sessionsOnly,
   onOpen,
   onPick,
+  onNewHost,
   close,
 }: {
+  sessionsOnly: boolean;
   onOpen: (id: NavSectionId) => void;
   onPick: (host: PreviewHost) => void;
+  onNewHost: () => void;
   close: () => void;
 }) {
+  const { hosts } = usePreviewHosts();
+  const { getCategoryForHost } = useCustomization();
   const [q, set] = useState('');
   const [active, focus] = useState(0);
   const needle = q.trim().toLowerCase();
   const refQuery = /^(?:#|[htfnapx])\d+$/.test(needle);
   const results = [
-    ...demoHosts.map((h) => ({
-      title: h.alias,
-      detail: h.group,
-      terms: h.address,
-      run: () => onPick(h),
-    })),
-    ...ids.map((id) => {
+    ...hosts.map((h) => {
+      const category = getCategoryForHost(h);
+      return {
+        key: 'host:' + h.id,
+        title: h.alias,
+        detail: category.name,
+        terms: h.address + ' ' + h.user,
+        run: () => onPick(h),
+      };
+    }),
+    ...(sessionsOnly ? [] : ids).map((id) => {
       const [detail, title, tags, ref] = pages[id];
-      return { title, detail, terms: tags + ' ' + ref, run: () => onOpen(id) };
+      return {
+        key: 'page:' + id,
+        title,
+        detail,
+        terms: tags + ' ' + ref,
+        run: () => onOpen(id),
+      };
     }),
   ].filter((item) =>
     refQuery
@@ -36,21 +53,22 @@ export function Palette({
             (item.title + ' ' + item.detail + ' ' + item.terms).toLowerCase().includes(word),
           ),
   );
+  const label = sessionsOnly ? 'Select a preview host' : 'Find a host or tool';
   return (
     <div className="shade" onClick={close}>
       <div
         className="palette"
         role="dialog"
         aria-modal="true"
-        aria-label="Find a host or tool"
+        aria-label={label}
         onClick={(e) => e.stopPropagation()}
       >
         <label>
-          <Search size={17} />
+          <Search width={17} height={17} />
           <input
             autoFocus
-            placeholder="Find a host or tool"
-            aria-label="Find a host or tool"
+            placeholder={label}
+            aria-label={label}
             value={q}
             onChange={(e) => {
               set(e.target.value);
@@ -74,7 +92,7 @@ export function Palette({
         </label>
         <div>
           {results.map((item, i) => (
-            <button id={'item-' + i} key={item.title} data-active={active === i} onClick={item.run}>
+            <button id={'item-' + i} key={item.key} data-active={active === i} onClick={item.run}>
               {item.title}
               <span>{item.detail}</span>
             </button>
@@ -82,7 +100,19 @@ export function Palette({
           {!results.length && <p className="p-4 text-muted">No matches</p>}
         </div>
         <small>
-          Search by name or feature ID, e.g. F1 or #11<span className="ml-auto">{modifier} K</span>
+          <span>
+            {sessionsOnly
+              ? 'Preview hosts only. No live connection.'
+              : 'Search by name or feature ID, e.g. F1 or #11'}
+          </span>
+          <button
+            type="button"
+            className="ml-auto text-(--link) hover:underline"
+            onClick={onNewHost}
+          >
+            + New host
+          </button>
+          <span>{modifier} K</span>
         </small>
       </div>
     </div>

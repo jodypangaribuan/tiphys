@@ -102,6 +102,38 @@ export type NavSectionId =
   | 'sync'
   | 'platform';
 
+export type HostProtocol =
+  | 'ssh'
+  | 'mosh'
+  | 'sftp'
+  | 'scp'
+  | 'serial'
+  | 'telnet'
+  | 'ftp'
+  | 'webdav'
+  | 'smb'
+  | 'rdp'
+  | 'vnc';
+
+export type HostAuthMethod =
+  | 'key'
+  | 'certificate'
+  | 'fido2'
+  | 'agent'
+  | 'password'
+  | 'interactive'
+  | 'none';
+
+export type HostKeyPolicy = 'strict' | 'tofu' | 'ask';
+export type HostProxyKind = 'none' | 'jump' | 'socks5' | 'http' | 'command';
+export type HostMultiplexer = 'auto' | 'tmux' | 'zellij' | 'screen' | 'none';
+export type HostFirewallOverride = 'inherit' | 'strict' | 'warn' | 'open';
+
+export interface HostEnvVar {
+  key: string;
+  value: string;
+}
+
 export interface PreviewHost {
   id: string;
   alias: string;
@@ -109,6 +141,47 @@ export interface PreviewHost {
   group: string;
   user: string;
   latency: number;
+  port?: number;
+  protocol?: HostProtocol;
+  folder?: string;
+  tags?: string[];
+  notes?: string;
+  authMethod?: HostAuthMethod;
+  /** Non-secret label or path reference (never a raw password or private key). */
+  identityRef?: string;
+  /** Strict 1:1 key isolation (#4). Defaults to true for SSH key auth. */
+  keyIsolation?: boolean;
+  /** Hardware touch requirement for FIDO2 keys. */
+  fido2Touch?: 'on-connect' | 'always';
+  /** SSH agent forwarding (H4). Defaults to false. */
+  agentForwarding?: boolean;
+  hostKeyPolicy?: HostKeyPolicy;
+  /** Optional proxy or bastion chain configuration (H5 / #11). */
+  proxyKind?: HostProxyKind;
+  proxyJump?: string;
+  proxyHost?: string;
+  proxyPort?: number;
+  proxyCommand?: string;
+  /** Protocol-specific options (H6). */
+  serialBaud?: number;
+  serialDataBits?: string;
+  moshUdpRange?: string;
+  webdavPath?: string;
+  webdavTls?: boolean;
+  smbShare?: string;
+  domain?: string;
+  /** Session defaults (T4, T5, T12). */
+  encoding?: string;
+  backspace?: 'default' | 'del' | 'ctrl-h';
+  keepaliveSec?: number;
+  multiplexer?: HostMultiplexer;
+  startupSnippet?: string;
+  envVars?: HostEnvVar[];
+  /** Tiphys-specific safety controls (#1, #2, #3, #14). */
+  firewallOverride?: HostFirewallOverride;
+  deadmanSec?: number;
+  passiveRadar?: boolean;
+  startRedacted?: boolean;
 }
 
 export interface WorkspaceProps {

@@ -1,4 +1,5 @@
 import { Options, Tool, Action } from '@/shared/ui';
+import { AppearancePanel } from './components/AppearancePanel';
 import { Providers } from './Providers';
 export function Connections() {
   return (
@@ -9,18 +10,16 @@ export function Connections() {
 }
 export function SettingsView() {
   return (
-    <Tool title="Appearance & input" sub="Workspace preferences preview">
-      <h2>Terminal</h2>
+    <Tool
+      title="Appearance & input"
+      sub="Customize app accent, host categories, per-host colors, and shortcuts."
+    >
+      <AppearancePanel />
+      <h2>Terminal defaults</h2>
       <Options
         rows={[
-          [
-            'Theme',
-            <span className="flex gap-2 items-center">
-              <i className="block size-4 bg-base border border-slate-500 rounded" />
-              Navy
-            </span>,
-          ],
-          ['Font', 'Menlo · 13 px'],
+          ['Base theme', 'Graphite'],
+          ['Font', 'Geist Mono · 13 px'],
           ['Layout', 'Tabs and split panes'],
           ['Mobile input row', 'Ctrl, arrows, tmux keys'],
         ]}
@@ -30,6 +29,7 @@ export function SettingsView() {
         rows={[
           ['Search hosts and tools', '⌘ / Ctrl + K'],
           ['Screen privacy', '⌘ / Ctrl + Shift + B'],
+          ['Lock workspace', '⌘ / Ctrl + Shift + L'],
           ['Terminal, files, guardrails, Time Machine', '⌘ / Ctrl + 1, 2, 3, 4'],
         ]}
       />

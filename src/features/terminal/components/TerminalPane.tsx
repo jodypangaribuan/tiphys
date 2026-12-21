@@ -1,23 +1,24 @@
+import { PanelBottom } from 'lucide-react';
 import { useState } from 'react';
 import {
-  Check,
-  ChevronDown,
-  Columns2,
-  Rows2,
-  Table2,
-  X,
-  PanelBottom,
-  SquareTerminal,
+  Success,
+  Expand,
+  SplitColumns,
+  SplitRows,
+  Lens,
+  Close,
+  Terminal,
   History,
-  Braces,
-  ArrowLeftRight,
-  Cable,
-  ListRestart,
-} from 'lucide-react';
-import { containers, demoHosts, historyRows } from '@/shared/preview';
+  Snippet,
+  Transfer,
+  Tunnel,
+  Session,
+} from '@/shared/icons';
+import { usePreviewHosts } from '@/shared/hosts';
+import { containers, historyRows } from '@/shared/preview';
 import type { WorkspaceProps, PreviewHost } from '@/shared/types';
 import { IconButton } from '@/shared/ui';
-import ship from './ship.svg';
+import ship from '@/shared/ui/ship.svg';
 
 function Output({ host, onNavigate }: WorkspaceProps) {
   const [table, showTable] = useState(false);
@@ -34,7 +35,7 @@ function Output({ host, onNavigate }: WorkspaceProps) {
     <section className="shell" aria-label={'Terminal preview for ' + host.alias}>
       <div>{prompt}fastfetch</div>
       <div className="fetch">
-        <img src={ship} alt="" width="182" height="158" />
+        <img src={ship} alt="" width="160" height="155" />
         <div>
           <div className="user">
             {host.user}
@@ -54,26 +55,12 @@ function Output({ host, onNavigate }: WorkspaceProps) {
               <span className="user">{k}</span>: {v}
             </div>
           ))}
-          <div className="swatches">
-            {[
-              '#33435e',
-              '#f0838b',
-              '#68d9b5',
-              '#eec17e',
-              '#719fe1',
-              '#b39aed',
-              '#62cede',
-              '#dae4f5',
-            ].map((color) => (
-              <i key={color} style={{ background: color }} />
-            ))}
-          </div>
         </div>
       </div>
       <div className="flex items-center gap-3">
         <div>{prompt}docker ps</div>
         <button className="lens-button" aria-pressed={table} onClick={() => showTable(!table)}>
-          <Table2 size={12} />
+          <Lens width={12} height={12} />
           {table ? 'Raw' : 'Lens'}
         </button>
       </div>
@@ -83,7 +70,7 @@ function Output({ host, onNavigate }: WorkspaceProps) {
         ))}
         {containers.flatMap((row) =>
           row.map((x, i) => (
-            <span key={row[0] + i} className={i === 2 ? 'user' : ''}>
+            <span key={row[0] + i} className={i === 2 ? 'running' : ''}>
               {table && i === 3 ? (
                 <button className="underline" onClick={() => onNavigate('tunnels')}>
                   {x}
@@ -114,17 +101,18 @@ function Output({ host, onNavigate }: WorkspaceProps) {
 }
 const drawerPages = [
   ['memory', 'History', History],
-  ['snippets', 'Snippets', Braces],
-  ['transfers', 'Transfers', ArrowLeftRight],
-  ['tunnels', 'Tunnels', Cable],
+  ['snippets', 'Snippets', Snippet],
+  ['transfers', 'Transfers', Transfer],
+  ['tunnels', 'Tunnels', Tunnel],
 ] as const;
 export function TerminalPane({
   host,
   onNavigate,
   other,
 }: WorkspaceProps & { other?: PreviewHost }) {
+  const { hosts } = usePreviewHosts();
   const [split, change] = useState<'columns' | 'rows' | null>(null);
-  const [drawer, open] = useState<number | null>(() => (window.innerHeight >= 760 ? 0 : null));
+  const [drawer, open] = useState<number | null>(() => (window.innerHeight >= 740 ? 0 : null));
   const rows = [
     historyRows,
     [
@@ -145,7 +133,7 @@ export function TerminalPane({
     <div className="terminal-work">
       <h1 className="sr-only">Terminal preview</h1>
       <div className="session-bar">
-        <SquareTerminal size={15} />
+        <Terminal width={16} height={16} />
         <span className="truncate">
           {host.user}@{host.address}
         </span>
@@ -154,28 +142,28 @@ export function TerminalPane({
         </span>
         <div className="ml-auto flex gap-0.5">
           <IconButton title="Session settings" onClick={() => onNavigate('sessions')}>
-            <ListRestart />
+            <Session />
           </IconButton>
           <IconButton
             title="Split side by side"
             aria-pressed={split === 'columns'}
             onClick={() => change(split === 'columns' ? null : 'columns')}
           >
-            <Columns2 />
+            <SplitColumns />
           </IconButton>
           <IconButton
             title="Split vertically"
             aria-pressed={split === 'rows'}
             onClick={() => change(split === 'rows' ? null : 'rows')}
           >
-            <Rows2 />
+            <SplitRows />
           </IconButton>
           <IconButton
             title="Toggle bottom panel"
             aria-pressed={drawer !== null}
             onClick={() => open(drawer === null ? 0 : null)}
           >
-            <PanelBottom />
+            <PanelBottom strokeWidth={1.85} />
           </IconButton>
         </div>
       </div>
@@ -183,7 +171,7 @@ export function TerminalPane({
         <Output host={host} key={host.id} onNavigate={onNavigate} />
         {split && (
           <Output
-            host={other ?? demoHosts.find((h) => h !== host) ?? host}
+            host={other ?? hosts.find((h) => h.id !== host.id) ?? host}
             onNavigate={onNavigate}
           />
         )}
@@ -198,7 +186,7 @@ export function TerminalPane({
           <div className="drawer-head">
             {drawerPages.map(([id, label, Icon], i) => (
               <button key={id} aria-pressed={drawer === i} onClick={() => open(i)}>
-                <Icon size={14} />
+                <Icon width={14} height={14} />
                 {label}
               </button>
             ))}
@@ -207,17 +195,17 @@ export function TerminalPane({
                 title={'Open ' + drawerPages[drawer][1]}
                 onClick={() => onNavigate(drawerPages[drawer][0])}
               >
-                <ChevronDown className="rotate-180" />
+                <Expand className="rotate-180" />
               </IconButton>
               <IconButton title="Hide bottom panel" onClick={() => open(null)}>
-                <X />
+                <Close />
               </IconButton>
             </div>
           </div>
           <div className="drawer-body">
             {rows[drawer].map(([time, command, duration]) => (
               <button key={command} onClick={() => onNavigate(drawerPages[drawer][0])}>
-                <Check size={14} className="text-accent" />
+                <Success width={14} height={14} className="running" />
                 <span>{time}</span>
                 <code>{command}</code>
                 <span>{duration}</span>

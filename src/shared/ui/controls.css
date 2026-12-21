@@ -1,0 +1,318 @@
+@layer components {
+  .icon-button {
+    width: 31px;
+    height: 31px;
+    display: inline-grid;
+    place-items: center;
+    position: relative;
+    flex-shrink: 0;
+    color: var(--secondary);
+    border-radius: 8px;
+  }
+  .icon-button svg,
+  .panel-title svg {
+    width: 16px;
+    height: 16px;
+  }
+  .icon-button:hover,
+  .icon-button[aria-pressed='true'] {
+    color: var(--foreground);
+    background: var(--raised);
+  }
+  .env {
+    border: 1px solid #424346;
+    line-height: 18px;
+    background: transparent;
+    font-size: 11px;
+  }
+  .env.Production {
+    color: #ffad7b;
+    border-color: #674433;
+  }
+  .env.Staging {
+    color: #e6ca82;
+    border-color: #574a2c;
+  }
+  .canvas {
+    overflow: auto;
+    flex: 1;
+    min-width: 0;
+    container-type: inline-size;
+  }
+  .tool {
+    margin: auto;
+    max-width: 1240px;
+    padding: clamp(18px, 3cqw, 38px);
+    min-width: 0;
+  }
+  .tool h1 {
+    font-size: 21px;
+    line-height: 1.35;
+    font-weight: 550;
+    letter-spacing: -0.028em;
+    margin-bottom: 5px;
+  }
+  .tool h2 {
+    font-size: 16px;
+    font-weight: 500;
+    margin: 22px 0 10px;
+  }
+  .tool p {
+    color: var(--secondary);
+    line-height: 1.5;
+  }
+  .tool-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .tool .options,
+  .table-wrap,
+  .browser-pane {
+    background: var(--background);
+    border-radius: 11px;
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .tool .options > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+  .tool .options > div:last-child {
+    border: 0;
+  }
+  .tool .options dt {
+    color: var(--foreground);
+    font-weight: 450;
+  }
+  .tool .options dd {
+    color: var(--secondary);
+    overflow-wrap: anywhere;
+  }
+  .table-wrap {
+    overflow: auto;
+  }
+  .tool table {
+    width: 100%;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .tool td,
+  .tool th {
+    text-align: left;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    max-width: 45ch;
+    border-bottom: 1px solid var(--line);
+    padding: 12px 15px;
+  }
+  .tool th {
+    background: var(--header);
+    color: var(--secondary);
+    font-size: 12px;
+    font-weight: 450;
+  }
+  .tool tr:last-child td {
+    border: none;
+  }
+  .tool td {
+    color: var(--secondary);
+  }
+  .tool td:first-child {
+    color: var(--foreground);
+  }
+  .tool tr[data-selected='true'] {
+    background: var(--raised);
+  }
+  .tool tr.cursor-pointer:hover {
+    background: var(--hover);
+  }
+  .tool pre,
+  .editor {
+    width: 100%;
+    background: var(--sidebar);
+    padding: 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+    overflow: auto;
+  }
+  .field,
+  .editor,
+  .tool pre {
+    color: var(--foreground);
+    border: 1px solid #343538;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 9px;
+    background: var(--background);
+    font-size: 13px;
+    height: 34px;
+    padding: 0 10px;
+  }
+  .field::placeholder,
+  .editor::placeholder {
+    color: var(--muted);
+  }
+  .primary-button,
+  .action,
+  .session-bar .icon-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .primary-button,
+  .action {
+    height: 34px;
+    padding: 0 13px;
+    font-size: 14px;
+    font-weight: 450;
+    border-radius: 9px;
+    white-space: nowrap;
+  }
+  .primary-button {
+    background: #fff;
+    color: #131416;
+  }
+  .primary-button:hover:enabled {
+    background: #e3e3e3;
+  }
+  .action {
+    background: #252628;
+    border: 1px solid #303133;
+    color: var(--foreground);
+  }
+  .action:enabled:hover {
+    background: #303133;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .browser-pane {
+    min-height: 218px;
+  }
+  .file-entry,
+  .choice,
+  .route li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--line);
+    width: 100%;
+    padding: 12px 14px;
+    color: var(--foreground);
+  }
+  .file-entry:last-child {
+    border: 0;
+  }
+  .file-entry svg {
+    width: 16px;
+    height: 16px;
+  }
+  .file-entry:hover {
+    background: var(--raised);
+  }
+  .file-entry span,
+  .route li span:last-child {
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .placeholder-media {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 34px;
+    background: var(--sidebar);
+  }
+  .route li {
+    position: relative;
+    padding: 18px;
+  }
+  .route li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 27px;
+    top: calc(50% + 14px);
+    height: 28px;
+    width: 1px;
+    background: #616265;
+  }
+  .form-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 14px 0;
+  }
+  .form-row label {
+    display: grid;
+    gap: 6px;
+    flex: 1;
+    color: var(--secondary);
+    min-width: min(100%, 160px);
+    max-width: 100%;
+  }
+  .charts figcaption {
+    display: flex;
+    justify-content: space-between;
+    color: var(--secondary);
+    font-size: 13px;
+    line-height: 25px;
+  }
+  .charts strong {
+    color: var(--foreground);
+    font-weight: 500;
+  }
+  .charts svg {
+    width: 100%;
+    height: clamp(28px, 4.6vh, 60px);
+  }
+  .charts figure {
+    margin: 10px 0 14px;
+  }
+  .tool > .charts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .tool > .charts svg {
+    height: 90px;
+  }
+  @container (max-width:620px) {
+    .pair,
+    .tool > .charts,
+    .tool .grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .tool > .charts {
+      gap: 0;
+    }
+    .tool > .charts svg {
+      height: 45px;
+    }
+    .tool .options > div {
+      align-items: start;
+      flex-direction: column;
+      gap: 0;
+    }
+  }
+}

@@ -53,15 +53,17 @@ Use the [platform IDs](FEATURES.md#core-platform-foundations) when planning a ch
 ## Layer Rules
 
 - **`tiphys-core`** has zero UI, Tauri, or network dependencies. All safety rules, parsers, detectors, and policy evaluators live here and are unit tested offline.
-- **`tiphys-store`** owns local-first persistence behind storage-agnostic repository traits (`InventoryRepository`, `HostRepository`, `CommandMemoryRepository`):
+- **`tiphys-store`** owns local-first persistence behind storage-agnostic repository traits (`InventoryRepository`, `HostConfigRepository`, `BlobMetadataRepository`, `HostRepository`, `CommandMemoryRepository`):
   - **Database:** SQLite
   - **Encryption:** SQLCipher (target `4.22.0`; currently bundled via `sqlcipher-src 420.0.0` because `rusqlite_migration 2.9.0` pins `rusqlite 0.43.0` / `libsqlite3-sys 0.40.0`, upgrade as upstream catches up or link system SQLCipher `4.22.0`)
   - **Rust Driver:** `rusqlite 0.43.0` (`bundled-sqlcipher-vendored-openssl`)
   - **Search:** FTS5 virtual tables with insert/update/delete triggers for command memory
-  - **Migrations:** `rusqlite_migration 2.9.0` (`user_version`)
+  - **Migrations:** `rusqlite_migration 2.9.0` (`user_version`), including Migration 5 (`host_configs`, `host_tags`, `tunnel_presets`, `runbooks`, `radar_findings`, `blob_objects`, `metric_baselines`)
+  - **External Blobs:** Payloads larger than 64 KiB (recordings, incident bundles, large config snapshots) live as pre-encrypted ciphertext files under `BlobFileStore` with atomic rename and path-traversal validation; SQLite stores only metadata and caller-provided SHA-256 hex digest in `blob_objects`
+  - **Live Metrics:** High-frequency telemetry stays in `tiphys_core::monitoring::MetricRingBuffer` (bounded RAM ring buffer); only pinned summaries belong in `metric_baselines`
   - **Credentials:** OS Keyring (`keyring 4.2.0` with `v1` feature: macOS Keychain, Windows Credential Manager, Linux Secret Service) returning `Zeroizing<String>`
-  - **Concurrency:** `WAL` mode + a single dedicated OS thread (`DatabaseWorker`) communicating via `mpsc` + `oneshot` so Tokio and UI threads never block
-  - **Future Team Backend:** PostgreSQL could implement the same repository traits (`InventoryRepository`, `HostRepository`, `CommandMemoryRepository`) for multi-user team deployments
+  - **Concurrency & Hardening:** `WAL` mode (`synchronous = NORMAL`, `foreign_keys = ON`, `temp_store = MEMORY`, `trusted_schema = OFF`, `cache_size = -16000`, `wal_autocheckpoint = 1000`) + single dedicated OS thread (`DatabaseWorker`) communicating via `mpsc` + `oneshot`, plus `checkpoint_and_optimize` and `vault_stats`
+  - **Future Team Backend:** PostgreSQL could implement the same repository traits for multi-user team deployments
 - **`tiphys-ssh`** defines interfaces and models for async SSH/SFTP transport, multi-host orchestration, tunnels, topology probes, scratchpad relay, and drift snapshot collection behind traits so logic remains mockable.
 - **`tiphys-sync`** owns line diffs, revision reconciliation, snapshot metadata/storage traits, and planned vendor-free Git synchronization (`gix`).
 - **`tiphys-cli`** calls local core helpers. **`tiphys-mcp`** currently prints a manifest. The planned `rmcp` adapter must use the same Rust policies. MCP must never leak raw SSH private keys or passwords.
@@ -73,7 +75,9 @@ Use the [platform IDs](FEATURES.md#core-platform-foundations) when planning a ch
 
 ## Desktop layout
 
-[Navigation](../src/app/navigation.ts) maps eight work areas to page IDs, search terms and requirement IDs. [App](../src/app/App.tsx) owns session tabs, the command palette, privacy and panel visibility. [Workspace](../src/app/Workspace.tsx) composes the feature slices. The rail stays visible when side panels collapse. Below 1120 px the inspector overlays the workspace. Below 800 px the explorer does the same.
+[Navigation](../src/app/navigation.ts) maps eight work areas to page IDs, search terms and requirement IDs. [App](../src/app/App.tsx) owns session tabs, the command palette, privacy and panel visibility. [Workspace](../src/app/Workspace.tsx) composes the feature slices. The sidebar selects the work area and the top bar shows its tools. Below 1100 px the sidebar defaults to icons and the host list opens over the terminal. Below 800 px the menu opens as a sheet. The inspector opens on demand at all sizes. The graphite theme uses locally bundled Geist and Geist Mono fonts. Screen privacy hides the mounted workspace without locking it or closing its preview tabs.
+
+Panel toggle buttons use Lucide (`PanelLeft`, `PanelRight`, and `PanelBottom`). The sidebar menu and all other controls retain the custom icons. Each [Tiphys icon](../src/shared/icons/) has its own SVG source. Vite imports the files as React components through [the icon index](../src/shared/icons/index.ts) with SVGR. The icons use a 20-unit grid and share the clipped corners and tapered shapes of the [app mark](../src/shared/ui/mark.svg). The outline inherits text color. The solid detail uses `--signal` on selected controls. Icons are decorative, so each icon-only button supplies its accessible label. See the [icon sheet](images/icons.png) for both sizes.
 
 [Preview data](../src/shared/preview.ts) stays separate from local OpenSSH imports and the vault. A preview selection never grants access. Draft edits, recordings and sample job state remain in memory only. Local actions in Guardrails and Time Machine continue to use typed IPC on desktop.
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Folder, FileText, ArrowRightLeft, ArrowUp } from 'lucide-react';
+import { Folder, Document, Transfer, Parent } from '@/shared/icons';
 import type { WorkspaceProps } from '@/shared/types';
 import { Tool, Action, Rows } from '@/shared/ui';
 
@@ -57,7 +57,7 @@ function Browser({
             set('');
           }}
         >
-          <ArrowUp size={15} />
+          <Parent width={15} height={15} />
         </button>
         <code>{path}</code>
       </div>
@@ -81,7 +81,7 @@ function Browser({
               } else choose(path.replace(/\/$/, '') + '/' + f);
             }}
           >
-            {dir ? <Folder className="text-accent" /> : <FileText />}
+            {dir ? <Folder className="text-accent" /> : <Document />}
             {f}
             <span>{dir ? '755' : '644'}</span>
           </button>
@@ -107,7 +107,7 @@ export function FilesWorkspace({
         <>
           <Action onClick={() => onNavigate('scratchpad')}>Scratchpad</Action>
           <Action onClick={() => onNavigate('transfers')}>
-            <ArrowRightLeft size={14} />
+            <Transfer width={14} height={14} />
             Transfers
           </Action>
         </>
@@ -151,7 +151,7 @@ export function FilesWorkspace({
             />
           ) : (
             <div className="placeholder-media">
-              <FileText size={28} />
+              <Document width={28} height={28} />
               {name} · Preview unavailable
             </div>
           )}

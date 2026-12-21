@@ -1,4 +1,4 @@
-import { Cable, ChevronRight, KeyRound, ShieldCheck, Waypoints, X } from 'lucide-react';
+import { Tunnel, Forward, Identity, Guard, Hop, Close } from '@/shared/icons';
 import { Charts, IconButton, Options } from '@/shared/ui';
 import type { WorkspaceProps } from '@/shared/types';
 
@@ -8,7 +8,7 @@ export function Inspector({ host, onNavigate, close }: WorkspaceProps & { close:
       <div className="tab-height px-4 flex items-center justify-between font-semibold">
         Inspector
         <IconButton title="Close inspector" onClick={close}>
-          <X />
+          <Close />
         </IconButton>
       </div>
       <div className="overflow-y-auto">
@@ -31,7 +31,7 @@ export function Inspector({ host, onNavigate, close }: WorkspaceProps & { close:
         <section>
           <button className="panel-title" onClick={() => onNavigate('monitoring')}>
             Resources
-            <ChevronRight />
+            <Forward />
           </button>
           <Charts />
           <div className="disk">
@@ -45,18 +45,18 @@ export function Inspector({ host, onNavigate, close }: WorkspaceProps & { close:
         <section>
           <button className="panel-title" onClick={() => onNavigate('topology')}>
             Connection
-            <ChevronRight />
+            <Forward />
           </button>
           {(
             [
-              ['topology', Waypoints, 'Route', '2 hops'],
-              ['vault', KeyRound, 'Identity', 'Ed25519'],
-              ['tunnels', Cable, 'Tunnels', '2'],
-              ['guardrails', ShieldCheck, 'Guardrails', 'Inspect'],
+              ['topology', Hop, 'Route', '2 hops'],
+              ['vault', Identity, 'Identity', 'Ed25519'],
+              ['tunnels', Tunnel, 'Tunnels', '2'],
+              ['guardrails', Guard, 'Guardrails', 'Inspect'],
             ] as const
           ).map(([id, Icon, label, detail]) => (
             <button key={id} className="context-link" onClick={() => onNavigate(id)}>
-              <Icon size={15} />
+              <Icon width={15} height={15} />
               {label}
               <span>{detail}</span>
             </button>

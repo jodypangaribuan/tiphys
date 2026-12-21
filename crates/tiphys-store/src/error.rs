@@ -20,6 +20,30 @@ pub enum StoreError {
     #[error("invalid inventory tags")]
     InvalidTags(#[from] serde_json::Error),
 
+    /// Host configuration violated a domain or persistence invariant.
+    #[error("invalid host configuration: {0}")]
+    InvalidHostConfig(&'static str),
+
+    /// Blob relative path was empty, absolute, or attempted traversal.
+    #[error("invalid blob relative path")]
+    InvalidBlobPath,
+
+    /// Blob root or target component was a symbolic link.
+    #[error("blob path traverses or targets a symlink")]
+    BlobSymlinkRejected,
+
+    /// Blob SHA-256 digest was not 64 lowercase hexadecimal characters.
+    #[error("invalid blob sha256 digest")]
+    InvalidDigest,
+
+    /// WAL truncation could not complete while another reader remained active.
+    #[error("WAL checkpoint busy: could not truncate journal")]
+    CheckpointBusy,
+
+    /// External encrypted blob file I/O failed.
+    #[error("blob store I/O error: {0}")]
+    Io(#[from] std::io::Error),
+
     /// Schema migration error.
     #[error("migration error: {0}")]
     Migration(#[from] rusqlite_migration::Error),
