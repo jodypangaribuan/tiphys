@@ -20,11 +20,11 @@ export function HostSidebar({
       <h2>Select a host</h2>
       <p>Open a terminal preview or switch between sessions.</p>
       <button className="host-inventory" onClick={() => onNavigate('inventory')}>
-        <Inventory size={18} />
+        <Inventory width={18} height={18} />
         Host inventory
       </button>
       <label className="filter">
-        <Search size={14} />
+        <Search width={14} height={14} />
         <input
           aria-label="Search hosts"
           value={q}
@@ -50,8 +50,8 @@ export function HostSidebar({
                   collapse(open ? [...closed, group] : closed.filter((c) => c !== group))
                 }
               >
-                <Expand size={13} />
-                <FolderIcon size={15} />
+                <Expand width={13} height={13} />
+                <FolderIcon width={15} height={15} />
                 {group}
                 <span>{hosts.length}</span>
               </button>
@@ -63,7 +63,7 @@ export function HostSidebar({
                     aria-current={(tabs.includes(h) && h.id === host.id) || undefined}
                     onClick={() => onPick(h)}
                   >
-                    <Host size={14} />
+                    <Host width={14} height={14} />
                     {h.alias}
                     {tabs.includes(h) && <i className="online" />}
                   </button>

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SidebarPanel, Terminal, Close, Sail } from '@/shared/icons';
+import { PanelLeft } from 'lucide-react';
+import { Terminal, Close, Sail } from '@/shared/icons';
 import { HostSidebar } from '@/features/hosts';
 import { TerminalPane } from '@/features/terminal';
 import { demoHosts } from '@/shared/preview';
 import { IconButton } from '@/shared/ui';
 import type { NavSectionId, PreviewHost } from '@/shared/types';
+import { Login } from './Login';
 import { Palette } from './Palette';
 import { Privacy } from './Privacy';
 import { TopBar } from './TopBar';
@@ -22,6 +24,7 @@ export default function App() {
   const [overlay, setOverlay] = useState<'menu' | 'inspector' | 'hosts' | 'search' | 'new' | null>(
     null,
   );
+  const [unlocked, setUnlocked] = useState(false);
   const [hidden, hide] = useState(false);
   const [host, select] = useState(demoHosts[0]);
   const [tabs, setTabs] = useState([demoHosts[0], demoHosts[4]]);
@@ -65,7 +68,11 @@ export default function App() {
       if (e.shiftKey && key === 'b') {
         hide((v) => !v);
         setOverlay(null);
-      } else if (hidden) return;
+      } else if (e.shiftKey && key === 'l') {
+        setUnlocked(false);
+        setOverlay(null);
+        hide(false);
+      } else if (hidden || !unlocked) return;
       else if (key === 'k') setOverlay((v) => (v === 'search' ? null : 'search'));
       else if (key === '1') navigate('terminal');
       else if (key === '2') navigate('files');
@@ -82,7 +89,10 @@ export default function App() {
       narrow.removeEventListener('change', resize);
       window.removeEventListener('keydown', keys);
     };
-  }, [hidden, navigate]);
+  }, [hidden, navigate, unlocked]);
+  if (!unlocked) {
+    return <Login onEnter={() => setUnlocked(true)} />;
+  }
   const palette = overlay === 'search' || overlay === 'new';
   const modal = overlay === 'inspector' || overlay === 'hosts' || overlay === 'menu';
   return (
@@ -100,6 +110,10 @@ export default function App() {
           page={page}
           navigate={navigate}
           privacy={privacy}
+          lock={() => {
+            setOverlay(null);
+            setUnlocked(false);
+          }}
           search={() => setOverlay('search')}
           inactive={modal}
           collapsed={collapsed}
@@ -128,13 +142,13 @@ export default function App() {
                     aria-pressed={explore || overlay === 'hosts'}
                     onClick={() => (narrow.matches ? setOverlay('hosts') : showHosts(!explore))}
                   >
-                    <SidebarPanel />
+                    <PanelLeft strokeWidth={1.85} />
                   </IconButton>
                   <div ref={tabStrip} className="tab-scroll">
                     {tabs.map((h) => (
                       <div className="session-tab" key={h.id} data-active={host === h}>
                         <button onClick={() => pick(h)} aria-pressed={host === h}>
-                          <Terminal size={15} />
+                          <Terminal width={15} height={15} />
                           {h.alias}
                         </button>
                         <IconButton title={'Close ' + h.alias} onClick={() => close(h)}>
@@ -153,7 +167,7 @@ export default function App() {
                   />
                 ) : (
                   <div className="empty">
-                    <Sail size={47} />
+                    <Sail width={47} height={47} />
                     <h1>Choose a host</h1>
                     <p>
                       Select a host to preview a terminal session. No connection will be opened.
@@ -177,6 +191,10 @@ export default function App() {
               page={page}
               navigate={navigate}
               privacy={privacy}
+              lock={() => {
+                setOverlay(null);
+                setUnlocked(false);
+              }}
               search={() => setOverlay('search')}
               collapsed={false}
               toggle={() => setOverlay(null)}

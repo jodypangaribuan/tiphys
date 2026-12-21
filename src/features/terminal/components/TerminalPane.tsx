@@ -1,3 +1,4 @@
+import { PanelBottom } from 'lucide-react';
 import { useState } from 'react';
 import {
   Success,
@@ -6,7 +7,6 @@ import {
   SplitRows,
   Lens,
   Close,
-  BottomPanel,
   Terminal,
   History,
   Snippet,
@@ -59,7 +59,7 @@ function Output({ host, onNavigate }: WorkspaceProps) {
       <div className="flex items-center gap-3">
         <div>{prompt}docker ps</div>
         <button className="lens-button" aria-pressed={table} onClick={() => showTable(!table)}>
-          <Lens size={12} />
+          <Lens width={12} height={12} />
           {table ? 'Raw' : 'Lens'}
         </button>
       </div>
@@ -131,7 +131,7 @@ export function TerminalPane({
     <div className="terminal-work">
       <h1 className="sr-only">Terminal preview</h1>
       <div className="session-bar">
-        <Terminal size={16} />
+        <Terminal width={16} height={16} />
         <span className="truncate">
           {host.user}@{host.address}
         </span>
@@ -161,7 +161,7 @@ export function TerminalPane({
             aria-pressed={drawer !== null}
             onClick={() => open(drawer === null ? 0 : null)}
           >
-            <BottomPanel />
+            <PanelBottom strokeWidth={1.85} />
           </IconButton>
         </div>
       </div>
@@ -184,7 +184,7 @@ export function TerminalPane({
           <div className="drawer-head">
             {drawerPages.map(([id, label, Icon], i) => (
               <button key={id} aria-pressed={drawer === i} onClick={() => open(i)}>
-                <Icon size={14} />
+                <Icon width={14} height={14} />
                 {label}
               </button>
             ))}
@@ -203,7 +203,7 @@ export function TerminalPane({
           <div className="drawer-body">
             {rows[drawer].map(([time, command, duration]) => (
               <button key={command} onClick={() => onNavigate(drawerPages[drawer][0])}>
-                <Success size={14} className="running" />
+                <Success width={14} height={14} className="running" />
                 <span>{time}</span>
                 <code>{command}</code>
                 <span>{duration}</span>

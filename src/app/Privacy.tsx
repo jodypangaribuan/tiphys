@@ -16,11 +16,11 @@ export function Privacy({ restore }: { restore: () => void }) {
         <h1>Workspace hidden</h1>
         <p>Screen privacy is on. Your sessions stay open.</p>
         <button autoFocus onClick={restore}>
-          <PrivacyEye size={17} />
+          <PrivacyEye width={17} height={17} />
           Show workspace
         </button>
         <small>
-          <Keyboard size={16} />
+          <Keyboard width={16} height={16} />
           {modifier} Shift B
         </small>
       </div>

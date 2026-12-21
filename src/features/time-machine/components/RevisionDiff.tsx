@@ -45,7 +45,7 @@ export function RevisionDiff({ diff, path }: { diff: LineDiff; path: string }) {
   return (
     <section className="revision" aria-label="Changes">
       <header>
-        <Config size={17} />
+        <Config width={17} height={17} />
         <code className="flex-1 truncate" title={path}>
           {path}
         </code>

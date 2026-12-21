@@ -56,7 +56,7 @@ export function Inspector({ host, onNavigate, close }: WorkspaceProps & { close:
             ] as const
           ).map(([id, Icon, label, detail]) => (
             <button key={id} className="context-link" onClick={() => onNavigate(id)}>
-              <Icon size={15} />
+              <Icon width={15} height={15} />
               {label}
               <span>{detail}</span>
             </button>

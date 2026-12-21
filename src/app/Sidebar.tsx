@@ -1,14 +1,5 @@
-import {
-  Bell,
-  Switch,
-  PrivacyEye,
-  SidebarPanel,
-  Search,
-  Memory,
-  Helm,
-  Keyboard,
-  Guard,
-} from '@/shared/icons';
+import { Lock, PanelLeft } from 'lucide-react';
+import { Bell, Switch, PrivacyEye, Search, Memory, Helm, Keyboard, Guard } from '@/shared/icons';
 import type { NavSectionId } from '@/shared/types';
 import { IconButton } from '@/shared/ui';
 import { areas, ids, modifier, pages } from './navigation';
@@ -21,9 +12,19 @@ interface Props {
   toggle: () => void;
   search: () => void;
   privacy: () => void;
+  lock: () => void;
   navigate: (id: NavSectionId) => void;
 }
-export function Sidebar({ inactive, page, collapsed, toggle, search, privacy, navigate }: Props) {
+export function Sidebar({
+  inactive,
+  page,
+  collapsed,
+  toggle,
+  search,
+  privacy,
+  lock,
+  navigate,
+}: Props) {
   const [area] = pages[page];
   return (
     <aside inert={inactive} className="sidebar" data-collapsed={collapsed}>
@@ -36,10 +37,10 @@ export function Sidebar({ inactive, page, collapsed, toggle, search, privacy, na
           <img src={mark} alt="" />
           <span>Tiphys</span>
           <span className="tag">Preview</span>
-          <Switch size={15} />
+          <Switch width={15} height={15} />
         </button>
         <IconButton title="Toggle sidebar" onClick={toggle} aria-expanded={!collapsed}>
-          <SidebarPanel />
+          <PanelLeft strokeWidth={1.85} />
         </IconButton>
       </div>
       <button
@@ -117,15 +118,18 @@ export function Sidebar({ inactive, page, collapsed, toggle, search, privacy, na
       <div className="account">
         <button className="account-button" onClick={() => navigate('sync')} title="Local workspace">
           <span className="avatar">
-            <Keyboard size={17} />
+            <Keyboard width={17} height={17} />
           </span>
           <span>
             Demo workspace<small>Local preview</small>
           </span>
-          <Switch size={15} />
+          <Switch width={15} height={15} />
         </button>
         <IconButton title="Expiry radar" onClick={() => navigate('radar')}>
           <Bell />
+        </IconButton>
+        <IconButton title="Lock workspace" onClick={lock}>
+          <Lock strokeWidth={1.85} />
         </IconButton>
       </div>
     </aside>

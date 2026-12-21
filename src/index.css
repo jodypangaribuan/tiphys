@@ -2,6 +2,7 @@
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 @import './app/workspace.css';
+@import './app/login.css';
 @import './features/terminal/terminal.css';
 @import './shared/ui/controls.css';
 
@@ -56,6 +57,9 @@
   }
   svg {
     flex-shrink: 0;
+  }
+  .tiphys-detail {
+    fill: var(--signal, currentColor);
   }
   :is(.menu-item, .tool-tabs button, .host-node)[aria-current],
   .compact-tool,

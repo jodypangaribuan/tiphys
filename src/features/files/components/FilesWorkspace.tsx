@@ -57,7 +57,7 @@ function Browser({
             set('');
           }}
         >
-          <Parent size={15} />
+          <Parent width={15} height={15} />
         </button>
         <code>{path}</code>
       </div>
@@ -107,7 +107,7 @@ export function FilesWorkspace({
         <>
           <Action onClick={() => onNavigate('scratchpad')}>Scratchpad</Action>
           <Action onClick={() => onNavigate('transfers')}>
-            <Transfer size={14} />
+            <Transfer width={14} height={14} />
             Transfers
           </Action>
         </>
@@ -151,7 +151,7 @@ export function FilesWorkspace({
             />
           ) : (
             <div className="placeholder-media">
-              <Document size={28} />
+              <Document width={28} height={28} />
               {name} · Preview unavailable
             </div>
           )}

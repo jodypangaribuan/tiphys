@@ -49,7 +49,7 @@ export function Palette({
         onClick={(e) => e.stopPropagation()}
       >
         <label>
-          <Search size={17} />
+          <Search width={17} height={17} />
           <input
             autoFocus
             placeholder={label}

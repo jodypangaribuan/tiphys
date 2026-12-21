@@ -21,7 +21,7 @@ export function TopologyView({ host, onNavigate }: WorkspaceProps) {
           ] as const
         ).map(([label, time, Icon], i) => (
           <li key={i} className={failed && i === 1 ? 'text-amber-300' : ''}>
-            <Icon size={20} />
+            <Icon width={20} height={20} />
             <span>{String(label)}</span>
             <span>{String(time)}</span>
           </li>

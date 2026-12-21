@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true" focusable="false">
+  <path fill="currentColor" opacity=".18" d="M3 14l2-3h10l2 3z"/>
+  <path stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" d="M3 14l2-3V8a5 5 0 1 1 10 0v3l2 3zM10 3V1.5"/>
+  <path class="tiphys-detail" fill="currentColor" fill-rule="evenodd" d="M7.5 16q2.5 5 5 0z"/>
+</svg>

@@ -1,3 +1,4 @@
+import { PanelLeft, PanelRight } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import {
   Terminal,
@@ -35,8 +36,6 @@ import {
   Preferences,
   Sync,
   Display,
-  SidebarPanel,
-  InspectorPanel,
   Add,
   Expand,
   type TiphysIcon,
@@ -109,7 +108,7 @@ export function TopBar({
     <header className="topbar">
       <div className="mobile-only">
         <IconButton title="Open menu" onClick={toggleMenu}>
-          <SidebarPanel />
+          <PanelLeft strokeWidth={1.85} />
         </IconButton>
       </div>
       <nav aria-label="Workspace tools" className="tool-tabs">
@@ -122,16 +121,16 @@ export function TopBar({
               aria-current={id === page ? 'page' : undefined}
               onClick={() => navigate(id)}
             >
-              <Icon size={17} />
+              <Icon width={17} height={17} />
               {pages[id][1]}
             </button>
           );
         })}
       </nav>
       <label className="compact-tool">
-        <CurrentIcon size={16} />
+        <CurrentIcon width={16} height={16} />
         <span className="truncate">{pages[page][1]}</span>
-        <Expand size={15} />
+        <Expand width={15} height={15} />
         <select
           aria-label="Workspace tool"
           value={page}
@@ -146,10 +145,10 @@ export function TopBar({
       </label>
       <div className="bar-actions">
         <IconButton title="Toggle inspector" onClick={toggleInspector} aria-pressed={inspecting}>
-          <InspectorPanel />
+          <PanelRight strokeWidth={1.85} />
         </IconButton>
         <button className="primary-button" aria-label="New session" onClick={newSession}>
-          <Add size={16} />
+          <Add width={16} height={16} />
           <span>New session</span>
         </button>
       </div>
