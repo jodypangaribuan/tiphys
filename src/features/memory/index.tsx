@@ -106,7 +106,7 @@ export function Recordings({ host }: WorkspaceProps) {
       <div className="mt-4 flex gap-3">
         <input
           type="range"
-          className="flex-1 accent-teal-300"
+          className="flex-1 accent-accent"
           aria-label="Playback position"
           max={90}
           value={value}

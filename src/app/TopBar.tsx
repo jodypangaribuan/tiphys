@@ -1,59 +1,157 @@
-import { Bell, ChevronDown, Eye, PanelLeft, PanelRight, Search } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import {
+  Terminal,
+  Host,
+  Protocol,
+  Discover,
+  Folder,
+  Edit,
+  Transfer,
+  History,
+  Compare,
+  Scratchpad,
+  Gauge,
+  Services,
+  Radar,
+  Snapshot,
+  Web,
+  Routes,
+  Tunnel,
+  Broadcast,
+  Memory,
+  Snippet,
+  Playback,
+  Lens,
+  Guard,
+  Recovery,
+  Identity,
+  Share,
+  Team,
+  Lock,
+  Assistant,
+  Code,
+  Extensions,
+  Helm,
+  Preferences,
+  Sync,
+  Display,
+  SidebarPanel,
+  InspectorPanel,
+  Add,
+  Expand,
+  type TiphysIcon,
+} from '@/shared/icons';
+import type { NavSectionId } from '@/shared/types';
 import { IconButton } from '@/shared/ui';
-import { modifier } from './navigation';
-interface HeaderProps {
-  search: () => void;
-  privacy: () => void;
-  inventory: () => void;
-  radar: () => void;
-  left: boolean;
-  right: boolean;
-  toggleLeft: () => void;
-  toggleRight: () => void;
+import { ids, pages } from './navigation';
+
+const icons: Record<NavSectionId, TiphysIcon> = {
+  terminal: Terminal,
+  inventory: Host,
+  connections: Protocol,
+  discovery: Discover,
+  files: Folder,
+  editor: Edit,
+  transfers: Transfer,
+  'time-machine': History,
+  drift: Compare,
+  scratchpad: Scratchpad,
+  monitoring: Gauge,
+  services: Services,
+  radar: Radar,
+  incidents: Snapshot,
+  web: Web,
+  topology: Routes,
+  tunnels: Tunnel,
+  broadcast: Broadcast,
+  memory: Memory,
+  snippets: Snippet,
+  recordings: Playback,
+  lens: Lens,
+  guardrails: Guard,
+  recovery: Recovery,
+  vault: Identity,
+  sharing: Share,
+  team: Team,
+  permissions: Lock,
+  assistant: Assistant,
+  automation: Code,
+  plugins: Extensions,
+  settings: Helm,
+  sessions: Preferences,
+  sync: Sync,
+  platform: Display,
+};
+
+interface Props {
+  page: NavSectionId;
+  navigate: (id: NavSectionId) => void;
+  toggleMenu: () => void;
+  toggleInspector: () => void;
+  inspecting: boolean;
+  newSession: () => void;
 }
 export function TopBar({
-  search,
-  privacy,
-  inventory,
-  radar,
-  left,
-  right,
-  toggleLeft,
-  toggleRight,
-}: HeaderProps) {
+  page,
+  navigate,
+  toggleMenu,
+  toggleInspector,
+  inspecting,
+  newSession,
+}: Props) {
+  const tools = ids.filter((id) => pages[id][0] === pages[page][0]);
+  const CurrentIcon = icons[page];
+  const active = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [page]);
   return (
     <header className="topbar">
-      <div className="flex min-w-0 items-center gap-2">
-        <svg viewBox="0 0 32 30" width="29" height="29" aria-hidden="true">
-          <path d="M17 1 3 20h14z" fill="#70e4d6" />
-          <path d="M19 6v14h10z" fill="#51a9cb" />
-          <path d="M1 22h30l-6 6H7z" fill="#68d9cc" />
-        </svg>
-        <span className="wordmark">tiphys</span>
-        <button className="workspace-name" onClick={inventory} title="Open inventory">
-          Demo workspace <ChevronDown size={14} />
-        </button>
+      <div className="mobile-only">
+        <IconButton title="Open menu" onClick={toggleMenu}>
+          <SidebarPanel />
+        </IconButton>
       </div>
-      <button className="global-search" aria-label="Search hosts and tools" onClick={search}>
-        <Search size={15} />
-        <span>Search hosts and tools</span>
-        <kbd>{modifier} K</kbd>
-      </button>
-      <div className="flex items-center gap-1">
-        <IconButton title="Screen privacy" onClick={privacy}>
-          <Eye />
+      <nav aria-label="Workspace tools" className="tool-tabs">
+        {tools.map((id) => {
+          const Icon = icons[id];
+          return (
+            <button
+              key={id}
+              ref={id === page ? active : null}
+              aria-current={id === page ? 'page' : undefined}
+              onClick={() => navigate(id)}
+            >
+              <Icon size={17} />
+              {pages[id][1]}
+            </button>
+          );
+        })}
+      </nav>
+      <label className="compact-tool">
+        <CurrentIcon size={16} />
+        <span className="truncate">{pages[page][1]}</span>
+        <Expand size={15} />
+        <select
+          aria-label="Workspace tool"
+          value={page}
+          onChange={(event) => navigate(event.target.value as NavSectionId)}
+        >
+          {tools.map((id) => (
+            <option key={id} value={id}>
+              {pages[id][1]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="bar-actions">
+        <IconButton title="Toggle inspector" onClick={toggleInspector} aria-pressed={inspecting}>
+          <InspectorPanel />
         </IconButton>
-        <IconButton title="Expiry radar" onClick={radar}>
-          <Bell />
-          <i className="notify" />
-        </IconButton>
-        <i className="divider" />
-        <IconButton title="Toggle sidebar" aria-pressed={left} onClick={toggleLeft}>
-          <PanelLeft />
-        </IconButton>
-        <IconButton title="Toggle inspector" aria-pressed={right} onClick={toggleRight}>
-          <PanelRight />
-        </IconButton>
+        <button className="primary-button" aria-label="New session" onClick={newSession}>
+          <Add size={16} />
+          <span>New session</span>
+        </button>
       </div>
     </header>
   );

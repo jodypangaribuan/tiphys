@@ -55,7 +55,7 @@ export function Rows({
   selected?: number;
 }) {
   return (
-    <div className="overflow-auto">
+    <div className="table-wrap">
       <table>
         <thead>
           <tr>

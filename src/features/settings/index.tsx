@@ -16,11 +16,11 @@ export function SettingsView() {
           [
             'Theme',
             <span className="flex gap-2 items-center">
-              <i className="block size-4 bg-base border border-slate-500 rounded" />
-              Navy
+              <i className="block size-4 bg-base border border-muted rounded" />
+              Graphite
             </span>,
           ],
-          ['Font', 'Menlo · 13 px'],
+          ['Font', 'Geist Mono · 13 px'],
           ['Layout', 'Tabs and split panes'],
           ['Mobile input row', 'Ctrl, arrows, tmux keys'],
         ]}

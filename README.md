@@ -4,11 +4,11 @@
 
 Built with **Tauri 2**, **React 19**, **Vite 8**, **Tailwind CSS v4**, and a modular **Rust** Cargo workspace.
 
-The navy workspace opens with a sample terminal. Explore demo sessions, split panes, the file browser and the host inspector without connecting to a server. Press **Cmd+K** or **Ctrl+K** to find a host, tool or specification ID such as `H2` or `#8`.
+The graphite workspace opens with a sample terminal. Explore demo sessions, split panes, the file browser and the host inspector without connecting to a server. The top right panel button opens the inspector. Press **Cmd+K** or **Ctrl+K** to find a host, tool or specification ID such as `H2` or `#8`. Use **Cmd+Shift+B** or **Ctrl+Shift+B** to hide and restore the workspace during a screen share.
 
 In the desktop app, **Hosts > Import & discover** reads local OpenSSH profiles on request. **Security > Guardrails** and **Files > Time Machine** run local inspections and text comparisons. Terminal output, telemetry and remote actions are previews. Closing a view discards its sample edits.
 
-![Demo terminal with the host tree, command history and resource inspector](docs/images/workspace.png)
+![Tiphys terminal preview with workspace navigation, grouped hosts and command history](docs/images/workspace.png)
 
 ## Documentation
 

@@ -1,0 +1,79 @@
+@layer components {
+  .revision {
+    background: var(--sidebar);
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    font-size: 13px;
+  }
+  .revision header,
+  .revision-actions {
+    display: flex;
+    align-items: center;
+  }
+  .revision header {
+    padding: 8px 14px;
+    gap: 8px;
+    background: var(--header);
+    border-bottom: 1px solid var(--line);
+  }
+  .revision-actions {
+    margin-left: 10px;
+    border: 1px solid #404144;
+    border-radius: 9px;
+  }
+  .revision-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .revision-pair > :last-child {
+    border-left: 1px solid #414244;
+  }
+  .gap-cell {
+    background: repeating-linear-gradient(135deg, transparent 0 5px, var(--line) 5px 6px);
+  }
+  .revision-cell {
+    display: flex;
+    font-family: var(--font-mono);
+    line-height: 23px;
+    min-height: 23px;
+    padding: 0 10px;
+    gap: 10px;
+    color: var(--muted);
+  }
+  .revision-cell[data-kind='insert'] {
+    background: #29382e;
+    color: var(--positive);
+    box-shadow: inset 3px 0 currentColor;
+  }
+  .revision-cell[data-kind='delete'] {
+    background: #40282b;
+    color: var(--negative);
+    box-shadow: inset 3px 0 currentColor;
+  }
+  .revision-cell span {
+    min-width: 3ch;
+    text-align: right;
+    user-select: none;
+  }
+  .revision-cell span:last-of-type {
+    min-width: 1ch;
+  }
+  .revision-cell code {
+    color: var(--foreground);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  @container (max-width:620px) {
+    .revision-pair {
+      display: block;
+    }
+    .revision-pair > :last-child {
+      border: none;
+    }
+    .revision-pair [data-kind='equal']:last-child,
+    .revision-actions {
+      display: none;
+    }
+  }
+}

@@ -1,26 +1,26 @@
 import {
-  SquareTerminal,
-  FolderClosed,
-  Activity,
-  Network,
-  Workflow,
-  ShieldCheck,
-  Blocks,
-  Settings2,
-  type LucideIcon,
-} from 'lucide-react';
+  Fleet,
+  Archive,
+  Gauge,
+  Routes,
+  Operations,
+  Shield,
+  Relay,
+  Helm,
+  type TiphysIcon,
+} from '@/shared/icons';
 import type { NavSectionId } from '@/shared/types';
 
 export const areas = [
-  ['Hosts', SquareTerminal],
-  ['Files', FolderClosed],
-  ['Monitoring', Activity],
-  ['Network', Network],
-  ['Operations', Workflow],
-  ['Security', ShieldCheck],
-  ['Automation', Blocks],
-  ['Settings', Settings2],
-] as const satisfies readonly (readonly [string, LucideIcon])[];
+  ['Hosts', Fleet],
+  ['Files', Archive],
+  ['Monitoring', Gauge],
+  ['Network', Routes],
+  ['Operations', Operations],
+  ['Security', Shield],
+  ['Automation', Relay],
+  ['Settings', Helm],
+] as const satisfies readonly (readonly [string, TiphysIcon])[];
 export type Area = (typeof areas)[number][0];
 
 // The search index doubles as the navigation model. IDs correspond to docs/FEATURES.md.
@@ -164,7 +164,7 @@ export const pages = {
   settings: [
     'Settings',
     'Appearance & input',
-    'themes navy font keybinding layout mobile extra keys shortcuts',
+    'themes graphite font keybinding layout mobile extra keys shortcuts',
     'T11 T12',
   ],
   sessions: [

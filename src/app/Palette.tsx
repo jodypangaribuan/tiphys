@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search } from '@/shared/icons';
 import type { NavSectionId, PreviewHost } from '@/shared/types';
 import { demoHosts } from '@/shared/preview';
 import { pages, ids, modifier } from './navigation';
 export function Palette({
+  sessionsOnly,
   onOpen,
   onPick,
   close,
 }: {
+  sessionsOnly: boolean;
   onOpen: (id: NavSectionId) => void;
   onPick: (host: PreviewHost) => void;
   close: () => void;
@@ -23,7 +25,7 @@ export function Palette({
       terms: h.address,
       run: () => onPick(h),
     })),
-    ...ids.map((id) => {
+    ...(sessionsOnly ? [] : ids).map((id) => {
       const [detail, title, tags, ref] = pages[id];
       return { title, detail, terms: tags + ' ' + ref, run: () => onOpen(id) };
     }),
@@ -36,21 +38,22 @@ export function Palette({
             (item.title + ' ' + item.detail + ' ' + item.terms).toLowerCase().includes(word),
           ),
   );
+  const label = sessionsOnly ? 'Select a preview host' : 'Find a host or tool';
   return (
     <div className="shade" onClick={close}>
       <div
         className="palette"
         role="dialog"
         aria-modal="true"
-        aria-label="Find a host or tool"
+        aria-label={label}
         onClick={(e) => e.stopPropagation()}
       >
         <label>
           <Search size={17} />
           <input
             autoFocus
-            placeholder="Find a host or tool"
-            aria-label="Find a host or tool"
+            placeholder={label}
+            aria-label={label}
             value={q}
             onChange={(e) => {
               set(e.target.value);
@@ -82,7 +85,10 @@ export function Palette({
           {!results.length && <p className="p-4 text-muted">No matches</p>}
         </div>
         <small>
-          Search by name or feature ID, e.g. F1 or #11<span className="ml-auto">{modifier} K</span>
+          {sessionsOnly
+            ? 'Demo hosts only. No live connection.'
+            : 'Search by name or feature ID, e.g. F1 or #11'}
+          <span className="ml-auto">{modifier} K</span>
         </small>
       </div>
     </div>

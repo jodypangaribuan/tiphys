@@ -1,17 +1,7 @@
 import { useState } from 'react';
-import {
-  ChevronDown,
-  Folder,
-  FolderOpen,
-  Plus,
-  Search,
-  Server,
-  ListTree,
-  HardDriveDownload,
-} from 'lucide-react';
+import { Expand, Folder, OpenFolder, Search, Host, Inventory } from '@/shared/icons';
 import { demoHosts } from '@/shared/preview';
 import type { WorkspaceProps, PreviewHost } from '@/shared/types';
-import { IconButton } from '@/shared/ui';
 
 export function HostSidebar({
   host,
@@ -27,19 +17,19 @@ export function HostSidebar({
   );
   return (
     <>
-      <div className="explorer-title">
-        Hosts{' '}
-        <IconButton title="Connection types" onClick={() => onNavigate('connections')}>
-          <Plus />
-        </IconButton>
-      </div>
+      <h2>Select a host</h2>
+      <p>Open a terminal preview or switch between sessions.</p>
+      <button className="host-inventory" onClick={() => onNavigate('inventory')}>
+        <Inventory size={18} />
+        Host inventory
+      </button>
       <label className="filter">
         <Search size={14} />
         <input
-          aria-label="Filter hosts"
+          aria-label="Search hosts"
           value={q}
           onChange={(e) => query(e.target.value)}
-          placeholder="Filter hosts"
+          placeholder="Search hosts"
           onKeyDown={(e) => {
             if (e.key === 'Enter' && list.length === 1) onPick(list[0]);
           }}
@@ -49,8 +39,8 @@ export function HostSidebar({
         {groups.map((group) => {
           const hosts = list.filter((h) => h.group === group);
           if (!hosts.length) return null;
-          const open = !closed.includes(group);
-          const FolderIcon = open ? FolderOpen : Folder;
+          const open = Boolean(q) || !closed.includes(group);
+          const FolderIcon = open ? OpenFolder : Folder;
           return (
             <div key={group}>
               <button
@@ -60,7 +50,7 @@ export function HostSidebar({
                   collapse(open ? [...closed, group] : closed.filter((c) => c !== group))
                 }
               >
-                <ChevronDown size={13} />
+                <Expand size={13} />
                 <FolderIcon size={15} />
                 {group}
                 <span>{hosts.length}</span>
@@ -70,10 +60,10 @@ export function HostSidebar({
                   <button
                     key={h.id}
                     className="host-node"
-                    aria-current={h.id === host.id || undefined}
+                    aria-current={(tabs.includes(h) && h.id === host.id) || undefined}
                     onClick={() => onPick(h)}
                   >
-                    <Server size={14} />
+                    <Host size={14} />
                     {h.alias}
                     {tabs.includes(h) && <i className="online" />}
                   </button>
@@ -82,16 +72,6 @@ export function HostSidebar({
           );
         })}
         {!list.length && <p className="p-3 text-muted">No hosts found</p>}
-      </div>
-      <div className="tree-bottom">
-        <button onClick={() => onNavigate('inventory')}>
-          <ListTree size={15} />
-          Host inventory
-        </button>
-        <button onClick={() => onNavigate('discovery')}>
-          <HardDriveDownload size={15} />
-          Import & discover
-        </button>
       </div>
     </>
   );

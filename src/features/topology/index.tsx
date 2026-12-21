@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Laptop, Waypoints, Server } from 'lucide-react';
+import { Device, Hop, Host } from '@/shared/icons';
 import { Action, Tool, Options } from '@/shared/ui';
 import type { WorkspaceProps } from '@/shared/types';
 export function TopologyView({ host, onNavigate }: WorkspaceProps) {
@@ -15,9 +15,9 @@ export function TopologyView({ host, onNavigate }: WorkspaceProps) {
       <ol className="route">
         {(
           [
-            ['This device', 'Local', Laptop],
-            ['bastion-sg', failed ? 'Timed out' : '8 ms', Waypoints],
-            [host.alias, failed ? 'Unverified' : host.latency + ' ms', Server],
+            ['This device', 'Local', Device],
+            ['bastion-sg', failed ? 'Timed out' : '8 ms', Hop],
+            [host.alias, failed ? 'Unverified' : host.latency + ' ms', Host],
           ] as const
         ).map(([label, time, Icon], i) => (
           <li key={i} className={failed && i === 1 ? 'text-amber-300' : ''}>

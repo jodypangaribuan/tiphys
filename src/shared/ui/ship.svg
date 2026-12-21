@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 3 32 31">
+  <defs>
+    <pattern id="ribs" width="1.2" height="32" patternUnits="userSpaceOnUse">
+      <path fill="white" d="M0 0h.85v32H0z"/>
+    </pattern>
+    <mask id="slats"><rect width="40" height="40" fill="url(#ribs)"/></mask>
+    <linearGradient id="light" x2="0.18" y2="1">
+      <stop stop-color="#ffb785"/>
+      <stop offset=".65" stop-color="#ff6823"/>
+      <stop offset="1" stop-color="#dc4a0b"/>
+    </linearGradient>
+  </defs>
+  <path mask="url(#slats)" fill="url(#light)" d="M21 4 13.6 14.2 17.9 18.5 13.6 22.8 11.6 20.8 13.9 18.5 11.9 16.5 6.5 24H21zM23.5 10V20H31zM23.5 22H32.5L34 24H23.5zM5 26.5H35L28 33H12z"/>
+</svg>

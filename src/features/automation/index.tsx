@@ -92,7 +92,7 @@ export function Plugins() {
         className="editor"
         aria-label="Lua configuration preview"
         rows={7}
-        defaultValue={'return {\n  theme = "navy",\n  extensions = {},\n}'}
+        defaultValue={'return {\n  theme = "graphite",\n  extensions = {},\n}'}
       />
       <p>Lua draft only. No code is evaluated.</p>
     </Tool>

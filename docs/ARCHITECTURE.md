@@ -73,7 +73,9 @@ Use the [platform IDs](FEATURES.md#core-platform-foundations) when planning a ch
 
 ## Desktop layout
 
-[Navigation](../src/app/navigation.ts) maps eight work areas to page IDs, search terms and requirement IDs. [App](../src/app/App.tsx) owns session tabs, the command palette, privacy and panel visibility. [Workspace](../src/app/Workspace.tsx) composes the feature slices. The rail stays visible when side panels collapse. Below 1120 px the inspector overlays the workspace. Below 800 px the explorer does the same.
+[Navigation](../src/app/navigation.ts) maps eight work areas to page IDs, search terms and requirement IDs. [App](../src/app/App.tsx) owns session tabs, the command palette, privacy and panel visibility. [Workspace](../src/app/Workspace.tsx) composes the feature slices. The sidebar selects the work area and the top bar shows its tools. Below 1100 px the sidebar defaults to icons and the host list opens over the terminal. Below 800 px the menu opens as a sheet. The inspector opens on demand at all sizes. The graphite theme uses locally bundled Geist and Geist Mono fonts. Screen privacy hides the mounted workspace without locking it or closing its preview tabs.
+
+[Tiphys icons](../src/shared/icons/index.tsx) use a 20-unit grid and share the clipped corners and tapered shapes of the [app mark](../src/shared/ui/mark.svg). The outline inherits text color. The solid detail uses `--signal` on selected controls. Icons are decorative, so each icon-only button supplies its accessible label. See the [icon sheet](images/icons.png) for both sizes.
 
 [Preview data](../src/shared/preview.ts) stays separate from local OpenSSH imports and the vault. A preview selection never grants access. Draft edits, recordings and sample job state remain in memory only. Local actions in Guardrails and Time Machine continue to use typed IPC on desktop.
 
