@@ -1,0 +1,15 @@
+[package]
+name = "tiphys-sync"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Config Time Machine snapshot, diff, and future Git sync layer for tiphys."
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+similar.workspace = true
+thiserror.workspace = true
+tiphys-core.workspace = true

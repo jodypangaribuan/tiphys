@@ -1,0 +1,16 @@
+[package]
+name = "tiphys-ssh"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Async SSH, SFTP, tunnel, and canary broadcast abstractions for tiphys."
+
+[lints]
+workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+tiphys-core.workspace = true
+tokio.workspace = true
+tracing.workspace = true

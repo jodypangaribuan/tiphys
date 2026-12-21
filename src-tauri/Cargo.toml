@@ -1,0 +1,33 @@
+[package]
+name = "tiphys-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Tauri 2 desktop and mobile shell for tiphys."
+
+[lib]
+name = "tiphys_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "tiphys-app"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+tauri-plugin-opener.workspace = true
+thiserror.workspace = true
+tiphys-core.workspace = true
+tiphys-ssh.workspace = true
+tiphys-sync.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
