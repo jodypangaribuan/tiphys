@@ -201,7 +201,12 @@ mod tests {
         let fw = CommandFirewall::new();
         let verdict = fw.inspect("ls\x1b[201~\nwhoami", Environment::Dev, true);
         assert!(!verdict.sanitized.contains('\x1b'));
-        assert!(verdict.findings.iter().any(|f| f.rule == "hidden-control-chars"));
+        assert!(
+            verdict
+                .findings
+                .iter()
+                .any(|f| f.rule == "hidden-control-chars")
+        );
     }
 
     #[test]
