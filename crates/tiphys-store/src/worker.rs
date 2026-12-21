@@ -3,9 +3,14 @@
 //! SQLite writes are serialized on one OS thread so the Tokio runtime and UI
 //! thread never block on disk I/O or lock contention.
 
+use crate::blob::{BlobKind, BlobRecord};
 use crate::error::{Result, StoreError};
+use crate::host_config::HostConfigRecord;
 use crate::migrations::apply_migrations;
-use crate::repository::{CommandMemoryRepository, HostRepository, InventoryRepository};
+use crate::repository::{
+    BlobMetadataRepository, CommandMemoryRepository, HostConfigRepository, HostRepository,
+    InventoryRepository,
+};
 use rusqlite::{Connection, params};
 use std::path::PathBuf;
 use std::sync::mpsc::sync_channel;
@@ -24,6 +29,25 @@ pub struct DatabaseConfig {
     pub encryption_key: Zeroizing<String>,
 }
 
+/// Lightweight storage diagnostics returned by [`DatabaseWorker::vault_stats`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VaultStats {
+    /// Applied migration `user_version`.
+    pub schema_version: u32,
+    /// Total database pages reported by `PRAGMA page_count`.
+    pub page_count: u64,
+    /// Page size in bytes reported by `PRAGMA page_size`.
+    pub page_size: u64,
+    /// Free pages available for reuse (`PRAGMA freelist_count`).
+    pub freelist_count: u64,
+    /// Number of stored `host_configs` rows.
+    pub host_configs: u64,
+    /// Number of stored `command_memory` rows.
+    pub command_memory: u64,
+    /// Number of external `blob_objects` metadata rows.
+    pub blob_objects: u64,
+}
+
 enum DbRequest {
     UpsertEntry {
         entry: InventoryEntry,
@@ -33,6 +57,36 @@ enum DbRequest {
         workspace: String,
         query: String,
         reply: oneshot::Sender<Result<Vec<InventoryEntry>>>,
+    },
+    UpsertHostConfig {
+        record: Box<HostConfigRecord>,
+        reply: oneshot::Sender<Result<()>>,
+    },
+    ListHostConfigs {
+        workspace: String,
+        reply: oneshot::Sender<Result<Vec<HostConfigRecord>>>,
+    },
+    DeleteHostConfig {
+        workspace: String,
+        id: String,
+        reply: oneshot::Sender<Result<bool>>,
+    },
+    UpsertBlobMetadata {
+        record: Box<BlobRecord>,
+        reply: oneshot::Sender<Result<()>>,
+    },
+    GetBlobMetadata {
+        id: String,
+        reply: oneshot::Sender<Result<Option<BlobRecord>>>,
+    },
+    ListBlobsByKind {
+        workspace: String,
+        kind: BlobKind,
+        reply: oneshot::Sender<Result<Vec<BlobRecord>>>,
+    },
+    DeleteBlobMetadata {
+        id: String,
+        reply: oneshot::Sender<Result<Option<String>>>,
     },
     UpsertHost {
         host: HostProfile,
@@ -49,6 +103,12 @@ enum DbRequest {
         query: String,
         limit: usize,
         reply: oneshot::Sender<Result<Vec<CommandRecord>>>,
+    },
+    CheckpointAndOptimize {
+        reply: oneshot::Sender<Result<()>>,
+    },
+    VaultStats {
+        reply: oneshot::Sender<Result<VaultStats>>,
     },
     CipherVersion {
         reply: oneshot::Sender<Result<String>>,
@@ -89,7 +149,7 @@ impl DatabaseWorker {
                 let _ = ready_tx.send(Ok(()));
 
                 while let Some(request) = receiver.blocking_recv() {
-                    handle_request(&conn, request);
+                    handle_request(&mut conn, request);
                 }
             })
             .map_err(StoreError::WorkerSpawn)?;
@@ -110,6 +170,17 @@ impl DatabaseWorker {
     /// Return the active SQLite journal mode (expected: `wal`).
     pub async fn journal_mode(&self) -> Result<String> {
         self.request(|reply| DbRequest::JournalMode { reply }).await
+    }
+
+    /// Truncate the WAL log and refresh SQLite planner statistics.
+    pub async fn checkpoint_and_optimize(&self) -> Result<()> {
+        self.request(|reply| DbRequest::CheckpointAndOptimize { reply })
+            .await
+    }
+
+    /// Return lightweight page and table counts for storage diagnostics.
+    pub async fn vault_stats(&self) -> Result<VaultStats> {
+        self.request(|reply| DbRequest::VaultStats { reply }).await
     }
 
     // Wait for queue capacity without blocking the executor that owns the caller.
@@ -136,6 +207,68 @@ impl InventoryRepository for DatabaseWorker {
         self.request(|reply| DbRequest::SearchInventory {
             workspace: workspace.to_owned(),
             query: query.to_owned(),
+            reply,
+        })
+        .await
+    }
+}
+
+impl HostConfigRepository for DatabaseWorker {
+    async fn upsert_host_config(&self, record: HostConfigRecord) -> Result<()> {
+        self.request(|reply| DbRequest::UpsertHostConfig {
+            record: Box::new(record),
+            reply,
+        })
+        .await
+    }
+
+    async fn list_host_configs(&self, workspace: &str) -> Result<Vec<HostConfigRecord>> {
+        self.request(|reply| DbRequest::ListHostConfigs {
+            workspace: workspace.to_owned(),
+            reply,
+        })
+        .await
+    }
+
+    async fn delete_host_config(&self, workspace: &str, id: &str) -> Result<bool> {
+        self.request(|reply| DbRequest::DeleteHostConfig {
+            workspace: workspace.to_owned(),
+            id: id.to_owned(),
+            reply,
+        })
+        .await
+    }
+}
+
+impl BlobMetadataRepository for DatabaseWorker {
+    async fn upsert_blob_metadata(&self, record: BlobRecord) -> Result<()> {
+        self.request(|reply| DbRequest::UpsertBlobMetadata {
+            record: Box::new(record),
+            reply,
+        })
+        .await
+    }
+
+    async fn get_blob_metadata(&self, id: &str) -> Result<Option<BlobRecord>> {
+        self.request(|reply| DbRequest::GetBlobMetadata {
+            id: id.to_owned(),
+            reply,
+        })
+        .await
+    }
+
+    async fn list_blobs_by_kind(&self, workspace: &str, kind: BlobKind) -> Result<Vec<BlobRecord>> {
+        self.request(|reply| DbRequest::ListBlobsByKind {
+            workspace: workspace.to_owned(),
+            kind,
+            reply,
+        })
+        .await
+    }
+
+    async fn delete_blob_metadata(&self, id: &str) -> Result<Option<String>> {
+        self.request(|reply| DbRequest::DeleteBlobMetadata {
+            id: id.to_owned(),
             reply,
         })
         .await
@@ -178,6 +311,10 @@ fn open_encrypted(config: &DatabaseConfig) -> Result<Connection> {
         PRAGMA synchronous = NORMAL;
         PRAGMA foreign_keys = ON;
         PRAGMA busy_timeout = 5000;
+        PRAGMA temp_store = MEMORY;
+        PRAGMA trusted_schema = OFF;
+        PRAGMA cache_size = -16000;
+        PRAGMA wal_autocheckpoint = 1000;
         ",
     )?;
     // Touch sqlite_master so an invalid key fails fast at startup.
@@ -185,7 +322,7 @@ fn open_encrypted(config: &DatabaseConfig) -> Result<Connection> {
     Ok(conn)
 }
 
-fn handle_request(conn: &Connection, request: DbRequest) {
+fn handle_request(conn: &mut Connection, request: DbRequest) {
     match request {
         DbRequest::UpsertEntry { entry, reply } => {
             let _ = reply.send(crate::inventory::upsert(conn, &entry));
@@ -196,6 +333,35 @@ fn handle_request(conn: &Connection, request: DbRequest) {
             reply,
         } => {
             let _ = reply.send(crate::inventory::search(conn, &workspace, &query));
+        }
+        DbRequest::UpsertHostConfig { record, reply } => {
+            let _ = reply.send(crate::host_config::upsert(conn, &record));
+        }
+        DbRequest::ListHostConfigs { workspace, reply } => {
+            let _ = reply.send(crate::host_config::list(conn, &workspace));
+        }
+        DbRequest::DeleteHostConfig {
+            workspace,
+            id,
+            reply,
+        } => {
+            let _ = reply.send(crate::host_config::delete(conn, &workspace, &id));
+        }
+        DbRequest::UpsertBlobMetadata { record, reply } => {
+            let _ = reply.send(crate::blob::upsert_metadata(conn, &record));
+        }
+        DbRequest::GetBlobMetadata { id, reply } => {
+            let _ = reply.send(crate::blob::get_metadata(conn, &id));
+        }
+        DbRequest::ListBlobsByKind {
+            workspace,
+            kind,
+            reply,
+        } => {
+            let _ = reply.send(crate::blob::list_metadata_by_kind(conn, &workspace, kind));
+        }
+        DbRequest::DeleteBlobMetadata { id, reply } => {
+            let _ = reply.send(crate::blob::delete_metadata(conn, &id));
         }
         DbRequest::UpsertHost { host, reply } => {
             let _ = reply.send(upsert_host_sync(conn, &host));
@@ -213,6 +379,15 @@ fn handle_request(conn: &Connection, request: DbRequest) {
         } => {
             let _ = reply.send(search_commands_sync(conn, &query, limit));
         }
+        DbRequest::CheckpointAndOptimize { reply } => {
+            let res = conn
+                .execute_batch("PRAGMA wal_checkpoint(TRUNCATE); PRAGMA optimize;")
+                .map_err(StoreError::from);
+            let _ = reply.send(res);
+        }
+        DbRequest::VaultStats { reply } => {
+            let _ = reply.send(read_vault_stats(conn));
+        }
         DbRequest::CipherVersion { reply } => {
             let res = conn
                 .query_row("PRAGMA cipher_version;", [], |r| r.get::<_, String>(0))
@@ -226,6 +401,43 @@ fn handle_request(conn: &Connection, request: DbRequest) {
             let _ = reply.send(res);
         }
     }
+}
+
+fn query_pragma_u64(conn: &Connection, pragma_sql: &str) -> Result<u64> {
+    use rusqlite::types::ValueRef;
+    let value = conn.query_row(pragma_sql, [], |row| match row.get_ref(0)? {
+        ValueRef::Integer(n) => Ok(u64::try_from(n).unwrap_or(0)),
+        // SQLCipher reports `PRAGMA page_size` as `cipher_page_size` with Text affinity.
+        ValueRef::Text(bytes) => Ok(std::str::from_utf8(bytes)
+            .ok()
+            .and_then(|s| s.trim().parse::<u64>().ok())
+            .unwrap_or(0)),
+        _ => Ok(0),
+    })?;
+    Ok(value)
+}
+
+fn read_vault_stats(conn: &Connection) -> Result<VaultStats> {
+    let schema_version = query_pragma_u64(conn, "PRAGMA user_version;")?;
+    let page_count = query_pragma_u64(conn, "PRAGMA page_count;")?;
+    let page_size = query_pragma_u64(conn, "PRAGMA page_size;")?;
+    let freelist_count = query_pragma_u64(conn, "PRAGMA freelist_count;")?;
+    let host_configs: i64 =
+        conn.query_row("SELECT count(*) FROM host_configs;", [], |r| r.get(0))?;
+    let command_memory: i64 =
+        conn.query_row("SELECT count(*) FROM command_memory;", [], |r| r.get(0))?;
+    let blob_objects: i64 =
+        conn.query_row("SELECT count(*) FROM blob_objects;", [], |r| r.get(0))?;
+
+    Ok(VaultStats {
+        schema_version: u32::try_from(schema_version).unwrap_or(0),
+        page_count,
+        page_size,
+        freelist_count,
+        host_configs: u64::try_from(host_configs).unwrap_or(0),
+        command_memory: u64::try_from(command_memory).unwrap_or(0),
+        blob_objects: u64::try_from(blob_objects).unwrap_or(0),
+    })
 }
 
 fn upsert_host_sync(conn: &Connection, host: &HostProfile) -> Result<()> {
@@ -442,5 +654,115 @@ mod tests {
         let _ = fs::remove_file(&path);
         let _ = fs::remove_file(path.with_extension("sqlite-wal"));
         let _ = fs::remove_file(path.with_extension("sqlite-shm"));
+    }
+
+    #[tokio::test]
+    async fn worker_should_persist_host_configs_tags_blobs_and_stats() -> Result<()> {
+        let worker = DatabaseWorker::spawn(DatabaseConfig {
+            path: ":memory:".into(),
+            encryption_key: Zeroizing::new("test-only".into()),
+        })?;
+
+        let record = HostConfigRecord {
+            workspace: "prod-ws".into(),
+            id: "api-01".into(),
+            alias: "api-01".into(),
+            protocol: "ssh".into(),
+            address: "192.0.2.10".into(),
+            port: Some(2222),
+            username: "deploy".into(),
+            category_id: "production".into(),
+            folder: Some("eu-west".into()),
+            notes: Some("Primary API node".into()),
+            auth_method: "fido2".into(),
+            identity_ref: Some("yubikey-5c".into()),
+            key_isolation: true,
+            fido2_touch: Some("always".into()),
+            agent_forwarding: false,
+            host_key_policy: "strict".into(),
+            proxy_kind: "jump".into(),
+            proxy_jump: Some("bastion-eu".into()),
+            proxy_host: None,
+            proxy_port: None,
+            proxy_command: None,
+            options_json: r#"{"encoding":"UTF-8","multiplexer":"tmux"}"#.into(),
+            firewall_override: "strict".into(),
+            deadman_sec: 60,
+            passive_radar: true,
+            start_redacted: true,
+            tags: vec!["nginx".into(), "checkout".into(), "nginx".into()],
+        };
+        worker.upsert_host_config(record.clone()).await?;
+
+        let list = worker.list_host_configs("prod-ws").await?;
+        assert_eq!(list.len(), 1);
+        assert_eq!(
+            list[0].tags,
+            vec!["checkout".to_owned(), "nginx".to_owned()]
+        );
+        assert!(worker.list_host_configs("other-ws").await?.is_empty());
+
+        let mut bad = record;
+        bad.port = Some(0);
+        assert!(matches!(
+            worker.upsert_host_config(bad).await,
+            Err(StoreError::InvalidHostConfig(_))
+        ));
+
+        let blob = BlobRecord {
+            id: "inc-01".into(),
+            workspace: "prod-ws".into(),
+            kind: BlobKind::IncidentBundle,
+            host_id: Some("api-01".into()),
+            rel_path: "incidents/prod-ws/inc-01.enc".into(),
+            sha256_hex: "b".repeat(64),
+            size_bytes: 128_000,
+            created_at: 1_766_000_000,
+        };
+        worker.upsert_blob_metadata(blob.clone()).await?;
+        assert_eq!(worker.get_blob_metadata("inc-01").await?, Some(blob));
+        assert_eq!(
+            worker
+                .list_blobs_by_kind("prod-ws", BlobKind::IncidentBundle)
+                .await?
+                .len(),
+            1
+        );
+
+        let mut bad_blob = BlobRecord {
+            id: "inc-02".into(),
+            workspace: "prod-ws".into(),
+            kind: BlobKind::IncidentBundle,
+            host_id: None,
+            rel_path: "../escape.enc".into(),
+            sha256_hex: "b".repeat(64),
+            size_bytes: 12,
+            created_at: 1_766_000_001,
+        };
+        assert!(matches!(
+            worker.upsert_blob_metadata(bad_blob.clone()).await,
+            Err(StoreError::InvalidBlobPath)
+        ));
+        bad_blob.rel_path = "incidents/inc-02.enc".into();
+        bad_blob.sha256_hex = "not-hex".into();
+        assert!(matches!(
+            worker.upsert_blob_metadata(bad_blob).await,
+            Err(StoreError::InvalidDigest)
+        ));
+
+        let stats = worker.vault_stats().await?;
+        assert_eq!(stats.schema_version, 5);
+        assert!(stats.page_size > 0);
+        assert_eq!(stats.host_configs, 1);
+        assert_eq!(stats.blob_objects, 1);
+
+        worker.checkpoint_and_optimize().await?;
+        assert_eq!(
+            worker.delete_blob_metadata("inc-01").await?,
+            Some("incidents/prod-ws/inc-01.enc".to_owned())
+        );
+        assert!(worker.delete_host_config("prod-ws", "api-01").await?);
+        assert!(worker.list_host_configs("prod-ws").await?.is_empty());
+        Ok(())
     }
 }
