@@ -4,18 +4,28 @@
 
 Built with **Tauri 2**, **React 19**, **Vite 8**, **Tailwind CSS v4**, and a modular **Rust** Cargo workspace.
 
+## Documentation
+
+- [Feature Specification](docs/FEATURES.md): design, invariants, and ownership for all 15 signature features
+- [Architecture](docs/ARCHITECTURE.md): crate dependency graph, layer rules, and naming conventions
+- [Agent & Commit Guidelines](AGENTS.md): coding standards, security rules, installed skills, and commit conventions
+- [Docker Setup](docker/README.md): minimal CLI/MCP images and disposable multi-hop SSH sandbox lab
+
 ## Workspace Layout
 
 ```text
 tiphys/
 ├── crates/
-│   ├── tiphys-core/   # Host model, ~/.ssh/config parser, secret redaction, prod command firewall
-│   ├── tiphys-ssh/    # Async SSH, SFTP, tunnel preset traits (ready for russh + russh-sftp)
-│   ├── tiphys-sync/   # Config Time Machine line diffing (ready for encrypted snapshots + gix)
+│   ├── tiphys-core/   # Host/key isolation, SSH config parser, firewall, redaction, dead-man,
+│   │                  # validators, output lens, command memory, radar, incident bundles, sharing
+│   ├── tiphys-ssh/    # Async SSH/SFTP, drift diff, scratchpad, canary broadcast, topology, tunnels
+│   ├── tiphys-sync/   # Config Time Machine line diffing & encrypted snapshot store traits
 │   ├── tiphys-cli/    # Scriptable CLI companion (`tiphys`)
-│   └── tiphys-mcp/    # Scoped MCP server scaffold (ready for rmcp)
+│   └── tiphys-mcp/    # Scoped MCP server scaffold (`tiphys-mcp`)
 ├── src-tauri/         # Tauri 2 desktop/mobile shell, capabilities, IPC commands
-└── src/               # React 19 + Tailwind CSS v4 + xterm.js cockpit UI
+├── src/               # Feature-sliced React 19 + Tailwind CSS v4 + xterm.js cockpit UI
+├── docs/              # Feature specs and architecture docs
+└── .agents/skills/    # Project-local agent skills
 ```
 
 ## Quick Start
@@ -41,24 +51,9 @@ pnpm dev
 ```bash
 pnpm typecheck && pnpm build
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo test --workspace
 ```
-
-## Roadmap
-
-- [x] Modular Cargo workspace with strict workspace lints
-- [x] Tauri 2 shell with least-privilege capabilities and CSP
-- [x] `~/.ssh/config` parser (with `# tiphys:ignore`)
-- [x] Pastejacking shield, prod command firewall, and secret redactor
-- [x] Line diff engine for Config Time Machine
-- [ ] Wire `russh` + `russh-sftp` transport and interactive PTY streaming
-- [ ] Dual-pane SFTP workspace with atomic transfers and snapshots before save
-- [ ] Encrypted local SQLite vault (SQLCipher + Argon2 + ChaCha20-Poly1305 + OS keyring)
-- [ ] Anti-lockout dead-man's switch and syntax validators (`nginx -t`, `sshd -t`, etc.)
-- [ ] Canary broadcast rollouts and cross-server drift diffs
-- [ ] Vendor-free Git sync (`gix`)
-- [ ] Scoped MCP server (`rmcp`) for safe AI agent access
 
 ## Name
 

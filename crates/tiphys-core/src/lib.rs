@@ -4,13 +4,25 @@
 //! desktop app, CLI companion, TUI client, and scoped MCP server.
 
 pub mod error;
-pub mod firewall;
 pub mod host;
-pub mod redaction;
-pub mod ssh_config;
+pub mod incident;
+pub mod lens;
+pub mod memory;
+pub mod radar;
+pub mod safety;
+pub mod sharing;
 
 pub use error::{CoreError, Result};
-pub use firewall::{CommandFirewall, CommandRisk, Finding, FirewallVerdict};
-pub use host::{Environment, HostProfile};
-pub use redaction::{RedactionResult, SecretRedactor};
-pub use ssh_config::{parse_ssh_config, parse_ssh_config_file};
+pub use host::{
+    Environment, HostKeyChangeAssessment, HostProfile, KeyBinding, parse_ssh_config,
+    parse_ssh_config_file,
+};
+pub use incident::{IncidentBundle, IncidentSection};
+pub use lens::{LensKind, OutputLensMatch, detect_output_lens};
+pub use memory::{CommandRecord, extract_runbook_params};
+pub use radar::{RadarFinding, RadarKind, RadarSeverity};
+pub use safety::{
+    CommandFirewall, CommandRisk, DeadmanPlan, Finding, FirewallVerdict, RedactionResult,
+    SecretRedactor, ValidatorSpec, validator_for_path,
+};
+pub use sharing::{SharePolicy, is_command_allowed_readonly};
