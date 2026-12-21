@@ -10,7 +10,7 @@ Guidelines for AI coding agents working in `tiphys`.
 
 ## Rust Standards
 
-- Edition 2024 with strict `[workspace.lints]` (`unsafe_code = "forbid"`, `clippy::all = "deny"`, `clippy::perf = "deny"`, `clippy::unwrap_used = "deny"`, `clippy::expect_used = "deny"`, `clippy::redundant_clone = "deny"`).
+- Edition 2024 (MSRV 1.100) with strict `[workspace.lints]` (`unsafe_code = "forbid"`, `clippy::all = "deny"`, `clippy::perf = "deny"`, `clippy::unwrap_used = "deny"`, `clippy::expect_used = "deny"`, `clippy::redundant_clone = "deny"`).
 - Never call `.unwrap()` or `.expect()` outside tests. Use `thiserror` in libraries and `anyhow` only in binaries (`tiphys-cli`, `tiphys-mcp`).
 - Prefer borrowed parameters (`&str`, `&[T]`) in library functions, and owned parameters in async Tauri commands.
 - Use `#[expect(clippy::lint_name, reason = "...")]` instead of `#[allow(...)]`.

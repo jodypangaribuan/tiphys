@@ -21,8 +21,8 @@ tiphys/
 ## Quick Start
 
 Prerequisites:
-- Node.js 22+ and `pnpm`
-- Rust stable toolchain (`rustup`, `cargo`, `clippy`, `rustfmt`)
+- Node.js 26 LTS (or 24+) and `pnpm` 12
+- Rust 1.100+ stable toolchain (`rustup`, `cargo`, `clippy`, `rustfmt`)
 - macOS Xcode Command Line Tools (or platform equivalents for Tauri 2)
 
 ```bash
