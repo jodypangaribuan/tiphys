@@ -8,9 +8,13 @@
 
 use crate::error::{Result, StoreError};
 use rusqlite::{Connection, OptionalExtension, params};
-use std::fs::{self, File};
+use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static TEMP_FILE_SEQ: AtomicU64 = AtomicU64::new(0);
+const MAX_TEMP_ATTEMPTS: u32 = 16;
 
 /// Payloads larger than 64 KiB should be stored as external encrypted blobs.
 pub const DEFAULT_INLINE_THRESHOLD_BYTES: usize = 64 * 1024;
@@ -130,26 +134,97 @@ impl BlobFileStore {
         Self { root: root.into() }
     }
 
-    /// Resolve a validated relative path strictly inside `root`.
+    /// Resolve a validated relative path strictly inside `root` without allowing symlinks.
     pub fn resolve_path(&self, rel_path: &str) -> Result<PathBuf> {
         validate_relative_blob_path(rel_path)?;
+        self.verify_existing_chain(rel_path, false)?;
         Ok(self.root.join(rel_path))
     }
 
-    /// Atomically write pre-encrypted `ciphertext` bytes to `rel_path`.
-    pub fn write_atomic(&self, rel_path: &str, ciphertext: &[u8]) -> Result<PathBuf> {
-        let target = self.resolve_path(rel_path)?;
-        let parent = target.parent().ok_or(StoreError::InvalidBlobPath)?;
-        fs::create_dir_all(parent)?;
+    // Check every existing ancestor and final component with symlink_metadata
+    // so symlinks inside the blob directory cannot redirect reads, writes, or deletes.
+    // Note: without platform-specific `openat(..., O_NOFOLLOW)` bindings, this
+    // rejects pre-existing symlinks in pure safe Rust.
+    fn verify_existing_chain(&self, rel_path: &str, create_parents: bool) -> Result<PathBuf> {
+        if create_parents {
+            fs::create_dir_all(&self.root)?;
+        }
+        let root_meta = match fs::symlink_metadata(&self.root) {
+            Ok(meta) => meta,
+            Err(err) if !create_parents && err.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(self.root.join(rel_path));
+            }
+            Err(err) => return Err(StoreError::Io(err)),
+        };
+        if root_meta.file_type().is_symlink() || !root_meta.is_dir() {
+            return Err(StoreError::BlobSymlinkRejected);
+        }
 
+        let canonical_root = fs::canonicalize(&self.root)?;
+        let components: Vec<_> = Path::new(rel_path).components().collect();
+        let mut cursor = self.root.clone();
+
+        for (index, component) in components.iter().enumerate() {
+            cursor.push(component.as_os_str());
+            let is_last = index + 1 == components.len();
+            match fs::symlink_metadata(&cursor) {
+                Ok(meta) => {
+                    if meta.file_type().is_symlink() {
+                        return Err(StoreError::BlobSymlinkRejected);
+                    }
+                    if !is_last && !meta.is_dir() {
+                        return Err(StoreError::InvalidBlobPath);
+                    }
+                    if is_last && meta.is_dir() {
+                        return Err(StoreError::InvalidBlobPath);
+                    }
+                    let resolved = fs::canonicalize(&cursor)?;
+                    if !resolved.starts_with(&canonical_root) {
+                        return Err(StoreError::BlobSymlinkRejected);
+                    }
+                }
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                    if !is_last && create_parents {
+                        match fs::create_dir(&cursor) {
+                            Ok(()) => {}
+                            Err(create_err)
+                                if create_err.kind() == std::io::ErrorKind::AlreadyExists => {}
+                            Err(create_err) => return Err(StoreError::Io(create_err)),
+                        }
+                        let created_meta = fs::symlink_metadata(&cursor)?;
+                        if created_meta.file_type().is_symlink() || !created_meta.is_dir() {
+                            return Err(StoreError::BlobSymlinkRejected);
+                        }
+                        let resolved = fs::canonicalize(&cursor)?;
+                        if !resolved.starts_with(&canonical_root) {
+                            return Err(StoreError::BlobSymlinkRejected);
+                        }
+                    } else if !create_parents {
+                        return Ok(self.root.join(rel_path));
+                    }
+                }
+                Err(err) => return Err(StoreError::Io(err)),
+            }
+        }
+        Ok(cursor)
+    }
+
+    /// Atomically write pre-encrypted `ciphertext` bytes to `rel_path`.
+    ///
+    /// Each call creates its own exclusively owned temporary file via
+    /// `create_new(true)` so concurrent writers never truncate one another.
+    pub fn write_atomic(&self, rel_path: &str, ciphertext: &[u8]) -> Result<PathBuf> {
+        validate_relative_blob_path(rel_path)?;
+        let target = self.verify_existing_chain(rel_path, true)?;
+        let parent = target.parent().ok_or(StoreError::InvalidBlobPath)?;
         let file_name = target
             .file_name()
             .and_then(|name| name.to_str())
             .ok_or(StoreError::InvalidBlobPath)?;
-        let temp_path = parent.join(format!(".{file_name}.{}.tmp", std::process::id()));
+
+        let (mut file, temp_path) = create_exclusive_temp(parent, file_name)?;
 
         let write_result = (|| -> std::io::Result<()> {
-            let mut file = File::create(&temp_path)?;
             file.write_all(ciphertext)?;
             file.sync_all()?;
             drop(file);
@@ -167,19 +242,55 @@ impl BlobFileStore {
 
     /// Read pre-encrypted bytes stored at `rel_path`.
     pub fn read(&self, rel_path: &str) -> Result<Vec<u8>> {
-        let target = self.resolve_path(rel_path)?;
+        validate_relative_blob_path(rel_path)?;
+        let target = self.verify_existing_chain(rel_path, false)?;
+        let meta = fs::symlink_metadata(&target)?;
+        if meta.file_type().is_symlink() || !meta.is_file() {
+            return Err(StoreError::BlobSymlinkRejected);
+        }
         Ok(fs::read(target)?)
     }
 
     /// Delete the blob file at `rel_path`, ignoring `NotFound`.
     pub fn delete(&self, rel_path: &str) -> Result<()> {
-        let target = self.resolve_path(rel_path)?;
+        validate_relative_blob_path(rel_path)?;
+        let target = self.verify_existing_chain(rel_path, false)?;
+        match fs::symlink_metadata(&target) {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                return Err(StoreError::BlobSymlinkRejected);
+            }
+            Ok(meta) if meta.is_dir() => return Err(StoreError::InvalidBlobPath),
+            Ok(_) => {}
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+            Err(err) => return Err(StoreError::Io(err)),
+        }
         match fs::remove_file(target) {
             Ok(()) => Ok(()),
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(err) => Err(StoreError::Io(err)),
         }
     }
+}
+
+fn create_exclusive_temp(parent: &Path, file_name: &str) -> Result<(File, PathBuf)> {
+    let pid = std::process::id();
+    for _ in 0..MAX_TEMP_ATTEMPTS {
+        let seq = TEMP_FILE_SEQ.fetch_add(1, Ordering::Relaxed);
+        let temp_path = parent.join(format!(".{file_name}.{pid}.{seq}.tmp"));
+        match OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temp_path)
+        {
+            Ok(file) => return Ok((file, temp_path)),
+            Err(err) if err.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(err) => return Err(StoreError::Io(err)),
+        }
+    }
+    Err(StoreError::Io(std::io::Error::new(
+        std::io::ErrorKind::AlreadyExists,
+        "could not allocate unique temporary blob file",
+    )))
 }
 
 pub(crate) fn upsert_metadata(conn: &Connection, record: &BlobRecord) -> Result<()> {
@@ -362,5 +473,80 @@ mod tests {
     fn should_externalize_blob_should_follow_threshold() {
         assert!(!should_externalize_blob(DEFAULT_INLINE_THRESHOLD_BYTES));
         assert!(should_externalize_blob(DEFAULT_INLINE_THRESHOLD_BYTES + 1));
+    }
+
+    #[test]
+    fn blob_file_store_should_publish_complete_bytes_under_concurrent_writes() -> Result<()> {
+        let root = temp_dir("concurrent");
+        let store = BlobFileStore::new(&root);
+        let rel = "snapshots/shared/rev.enc";
+        let payloads: Vec<Vec<u8>> = (0u8..4).map(|b| vec![b + b'a'; 16_384]).collect();
+
+        std::thread::scope(|scope| {
+            for payload in &payloads {
+                let s = store.clone();
+                scope.spawn(move || {
+                    for _ in 0..5 {
+                        s.write_atomic(rel, payload).unwrap();
+                    }
+                });
+            }
+        });
+
+        let final_bytes = store.read(rel)?;
+        assert!(payloads.contains(&final_bytes));
+        let entries: Vec<_> = fs::read_dir(root.join("snapshots/shared"))?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        assert_eq!(entries.len(), 1);
+
+        let _ = fs::remove_dir_all(&root);
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn blob_file_store_should_reject_ancestor_and_leaf_symlinks() -> Result<()> {
+        use std::os::unix::fs::symlink;
+
+        let root = temp_dir("symlink-root");
+        let outside = temp_dir("symlink-outside");
+        fs::create_dir_all(&root)?;
+        fs::create_dir_all(&outside)?;
+        let secret_file = outside.join("target.enc");
+        fs::write(&secret_file, b"outside")?;
+
+        symlink(&outside, root.join("linked"))?;
+        symlink(&secret_file, root.join("leaf.enc"))?;
+
+        let store = BlobFileStore::new(&root);
+        assert!(matches!(
+            store.write_atomic("linked/new.enc", b"no"),
+            Err(StoreError::BlobSymlinkRejected)
+        ));
+        assert!(matches!(
+            store.read("linked/target.enc"),
+            Err(StoreError::BlobSymlinkRejected)
+        ));
+        assert!(matches!(
+            store.delete("linked/target.enc"),
+            Err(StoreError::BlobSymlinkRejected)
+        ));
+        assert!(matches!(
+            store.write_atomic("leaf.enc", b"no"),
+            Err(StoreError::BlobSymlinkRejected)
+        ));
+        assert!(matches!(
+            store.read("leaf.enc"),
+            Err(StoreError::BlobSymlinkRejected)
+        ));
+        assert!(matches!(
+            store.delete("leaf.enc"),
+            Err(StoreError::BlobSymlinkRejected)
+        ));
+        assert_eq!(fs::read(&secret_file)?, b"outside");
+
+        let _ = fs::remove_dir_all(&root);
+        let _ = fs::remove_dir_all(&outside);
+        Ok(())
     }
 }

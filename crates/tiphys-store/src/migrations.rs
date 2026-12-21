@@ -194,7 +194,7 @@ pub fn vault_migrations() -> Migrations<'static> {
                 workspace TEXT NOT NULL CHECK(length(trim(workspace)) > 0),
                 kind TEXT NOT NULL CHECK(kind IN ('session_recording', 'incident_bundle', 'config_snapshot')),
                 host_id TEXT,
-                rel_path TEXT NOT NULL CHECK(length(trim(rel_path)) > 0),
+                rel_path TEXT NOT NULL UNIQUE CHECK(length(trim(rel_path)) > 0),
                 sha256_hex TEXT NOT NULL CHECK(length(sha256_hex) = 64),
                 size_bytes INTEGER NOT NULL CHECK(size_bytes >= 0),
                 created_at INTEGER NOT NULL DEFAULT (unixepoch())

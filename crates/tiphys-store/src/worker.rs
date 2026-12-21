@@ -380,10 +380,7 @@ fn handle_request(conn: &mut Connection, request: DbRequest) {
             let _ = reply.send(search_commands_sync(conn, &query, limit));
         }
         DbRequest::CheckpointAndOptimize { reply } => {
-            let res = conn
-                .execute_batch("PRAGMA wal_checkpoint(TRUNCATE); PRAGMA optimize;")
-                .map_err(StoreError::from);
-            let _ = reply.send(res);
+            let _ = reply.send(checkpoint_and_optimize_sync(conn));
         }
         DbRequest::VaultStats { reply } => {
             let _ = reply.send(read_vault_stats(conn));
@@ -401,6 +398,15 @@ fn handle_request(conn: &mut Connection, request: DbRequest) {
             let _ = reply.send(res);
         }
     }
+}
+
+fn checkpoint_and_optimize_sync(conn: &Connection) -> Result<()> {
+    let busy: i64 = conn.query_row("PRAGMA wal_checkpoint(TRUNCATE);", [], |row| row.get(0))?;
+    if busy != 0 {
+        return Err(StoreError::CheckpointBusy);
+    }
+    conn.execute_batch("PRAGMA optimize;")?;
+    Ok(())
 }
 
 fn query_pragma_u64(conn: &Connection, pragma_sql: &str) -> Result<u64> {
@@ -746,9 +752,13 @@ mod tests {
         bad_blob.rel_path = "incidents/inc-02.enc".into();
         bad_blob.sha256_hex = "not-hex".into();
         assert!(matches!(
-            worker.upsert_blob_metadata(bad_blob).await,
+            worker.upsert_blob_metadata(bad_blob.clone()).await,
             Err(StoreError::InvalidDigest)
         ));
+        // A second blob ID must not claim the same relative path owned by `inc-01`.
+        bad_blob.rel_path = "incidents/prod-ws/inc-01.enc".into();
+        bad_blob.sha256_hex = "c".repeat(64);
+        assert!(worker.upsert_blob_metadata(bad_blob).await.is_err());
 
         let stats = worker.vault_stats().await?;
         assert_eq!(stats.schema_version, 5);
@@ -763,6 +773,40 @@ mod tests {
         );
         assert!(worker.delete_host_config("prod-ws", "api-01").await?);
         assert!(worker.list_host_configs("prod-ws").await?.is_empty());
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn worker_should_report_checkpoint_busy_when_reader_is_active() -> Result<()> {
+        let path = temp_db_path("ckpt-busy");
+        let key = "test-passphrase-for-ckpt";
+        let worker = DatabaseWorker::spawn(DatabaseConfig {
+            path: path.clone(),
+            encryption_key: Zeroizing::new(key.to_owned()),
+        })?;
+
+        let mut host = HostProfile::new("busy-01", "vault");
+        host.hostname = "192.0.2.50".to_owned();
+        worker.upsert_host(host).await?;
+
+        let reader = open_encrypted(&DatabaseConfig {
+            path: path.clone(),
+            encryption_key: Zeroizing::new(key.to_owned()),
+        })?;
+        reader.execute_batch("BEGIN;")?;
+        let _: i64 = reader.query_row("SELECT count(*) FROM hosts;", [], |r| r.get(0))?;
+
+        let busy_res = worker.checkpoint_and_optimize().await;
+        assert!(matches!(busy_res, Err(StoreError::CheckpointBusy)));
+
+        reader.execute_batch("COMMIT;")?;
+        drop(reader);
+        worker.checkpoint_and_optimize().await?;
+
+        drop(worker);
+        let _ = fs::remove_file(&path);
+        let _ = fs::remove_file(path.with_extension("sqlite-wal"));
+        let _ = fs::remove_file(path.with_extension("sqlite-shm"));
         Ok(())
     }
 }
