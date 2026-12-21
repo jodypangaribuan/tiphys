@@ -4,6 +4,7 @@
 //! sync (`gix`) plug in behind this crate boundary.
 
 pub mod diff;
+pub mod reconcile;
 pub mod snapshot;
 
 pub use diff::{DiffLine, DiffTag, LineDiff, compute_line_diff};
