@@ -1,0 +1,3 @@
+*
+!docker/sshd_config
+!docker/sandbox-entrypoint.sh

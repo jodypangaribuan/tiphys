@@ -1,0 +1,47 @@
+# VCS & CI
+.git/
+.github/
+.gitignore
+.editorconfig
+
+# Agent skills & local docs
+.agents/
+skills-lock.json
+docs/
+*.md
+LICENSE
+
+# Frontend build & dependencies
+node_modules/
+.pnpm-store/
+dist/
+
+# Rust build output (rebuilt inside Docker)
+target/
+src-tauri/target/
+src-tauri/gen/
+
+# Secrets & local state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.sqlite
+*.sqlite3
+*.encrypted
+authorized_keys
+id_rsa*
+id_ed25519*
+id_ecdsa*
+
+# Docker & IDE files
+compose.yaml
+compose.override.yaml
+docker/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

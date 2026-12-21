@@ -9,6 +9,7 @@ Built with **Tauri 2**, **React 19**, **Vite 8**, **Tailwind CSS v4**, and a mod
 - [Feature Specification](docs/FEATURES.md): design, invariants, and ownership for all 15 signature features
 - [Architecture](docs/ARCHITECTURE.md): crate dependency graph, layer rules, and naming conventions
 - [Agent & Commit Guidelines](AGENTS.md): coding standards, security rules, installed skills, and commit conventions
+- [Docker Setup](docker/README.md): minimal CLI/MCP images and disposable multi-hop SSH sandbox lab
 
 ## Workspace Layout
 

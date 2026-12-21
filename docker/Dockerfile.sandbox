@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1
+
+FROM alpine:3.25.1 AS runtime
+LABEL org.opencontainers.image.source="https://github.com/jodypangaribuan/tiphys" \
+      org.opencontainers.image.description="Disposable OpenSSH sandbox for testing tiphys locally"
+
+RUN --mount=type=cache,target=/etc/apk/cache,sharing=locked \
+    apk add openssh-server bash curl && \
+    addgroup -g 1001 -S tiphys && \
+    adduser -u 1001 -G tiphys -s /bin/bash -D tiphys && \
+    passwd -u tiphys && \
+    mkdir -p /home/tiphys/.ssh /run/sshd && \
+    chown 1001:1001 /home/tiphys/.ssh && \
+    chmod 0700 /home/tiphys/.ssh
+
+COPY --link docker/sshd_config /etc/ssh/sshd_config
+COPY --link docker/sandbox-entrypoint.sh /usr/local/bin/sandbox-entrypoint.sh
+RUN chmod 0755 /usr/local/bin/sandbox-entrypoint.sh
+
+EXPOSE 2222
+
+HEALTHCHECK --interval=5s --timeout=3s --retries=3 --start-period=5s \
+  CMD nc -z 127.0.0.1 2222 || exit 1
+
+ENTRYPOINT ["/usr/local/bin/sandbox-entrypoint.sh"]
