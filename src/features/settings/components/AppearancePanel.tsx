@@ -6,9 +6,10 @@ import {
   type GuardLevel,
   useCustomization,
 } from '@/shared/customization';
-import { demoHosts } from '@/shared/preview';
+import { formatHostEndpoint, usePreviewHosts } from '@/shared/hosts';
 
 export function AppearancePanel() {
+  const { hosts } = usePreviewHosts();
   const {
     state,
     setAccent,
@@ -31,12 +32,12 @@ export function AppearancePanel() {
     for (const cat of state.categories) {
       map[cat.id] = 0;
     }
-    for (const h of demoHosts) {
+    for (const h of hosts) {
       const cat = getCategoryForHost(h);
       map[cat.id] = (map[cat.id] ?? 0) + 1;
     }
     return map;
-  }, [state, getCategoryForHost]);
+  }, [hosts, state, getCategoryForHost]);
 
   const handleAdd = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -180,21 +181,26 @@ export function AppearancePanel() {
         </div>
 
         <div className="host-theme-list">
-          {demoHosts.map((h) => {
-            const cat = getCategoryForHost(h);
-            const color = getColorForHost(h);
-            const hasOverride = Boolean(state.hostColors[h.id]);
-            return (
-              <div key={h.id} className="host-theme-row">
-                <div className="host-theme-label">
-                  <i className="host-theme-rail" style={{ background: color }} aria-hidden="true" />
-                  <div>
-                    <strong>{h.alias}</strong>
-                    <span>
-                      {h.user}@{h.address}
-                    </span>
+          {!hosts.length ? (
+            <p className="py-3 text-xs text-muted">No hosts yet. Add one in Host inventory.</p>
+          ) : (
+            hosts.map((h) => {
+              const cat = getCategoryForHost(h);
+              const color = getColorForHost(h);
+              const hasOverride = Boolean(state.hostColors[h.id]);
+              return (
+                <div key={h.id} className="host-theme-row">
+                  <div className="host-theme-label">
+                    <i
+                      className="host-theme-rail"
+                      style={{ background: color }}
+                      aria-hidden="true"
+                    />
+                    <div>
+                      <strong>{h.alias}</strong>
+                      <span>{formatHostEndpoint(h)}</span>
+                    </div>
                   </div>
-                </div>
 
                 <select
                   className="field"
@@ -238,9 +244,10 @@ export function AppearancePanel() {
                     </button>
                   )}
                 </div>
-              </div>
-            );
-          })}
+                </div>
+              );
+            })
+          )}
         </div>
       </section>
     </div>

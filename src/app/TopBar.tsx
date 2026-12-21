@@ -88,7 +88,8 @@ interface Props {
   toggleMenu: () => void;
   toggleInspector: () => void;
   inspecting: boolean;
-  newSession: () => void;
+  primaryLabel: string;
+  onPrimaryAction: () => void;
 }
 export function TopBar({
   page,
@@ -96,7 +97,8 @@ export function TopBar({
   toggleMenu,
   toggleInspector,
   inspecting,
-  newSession,
+  primaryLabel,
+  onPrimaryAction,
 }: Props) {
   const tools = ids.filter((id) => pages[id][0] === pages[page][0]);
   const CurrentIcon = icons[page];
@@ -147,9 +149,9 @@ export function TopBar({
         <IconButton title="Toggle inspector" onClick={toggleInspector} aria-pressed={inspecting}>
           <PanelRight strokeWidth={1.85} />
         </IconButton>
-        <button className="primary-button" aria-label="New session" onClick={newSession}>
+        <button className="primary-button" aria-label={primaryLabel} onClick={onPrimaryAction}>
           <Add width={16} height={16} />
-          <span>New session</span>
+          <span>{primaryLabel}</span>
         </button>
       </div>
     </header>

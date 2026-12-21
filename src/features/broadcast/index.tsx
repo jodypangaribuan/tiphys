@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { usePreviewHosts } from '@/shared/hosts';
 import { Action, Rows, Tool } from '@/shared/ui';
-import { demoHosts } from '@/shared/preview';
 import type { WorkspaceProps } from '@/shared/types';
 export function BroadcastView({ host, onNavigate }: WorkspaceProps) {
+  const { hosts } = usePreviewHosts();
   const [canary, select] = useState(host.alias);
   const [preview, set] = useState(false);
   return (
@@ -27,7 +28,7 @@ export function BroadcastView({ host, onNavigate }: WorkspaceProps) {
       </div>
       <Rows
         head={['Canary', 'Host', 'Exit', 'Health check']}
-        rows={demoHosts.slice(0, host.group === 'Production' ? 4 : 8).map((h) => [
+        rows={hosts.slice(0, host.group === 'Production' ? 4 : 8).map((h) => [
           <input
             type="radio"
             aria-label={h.alias}

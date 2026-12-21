@@ -14,7 +14,8 @@ import {
   Tunnel,
   Session,
 } from '@/shared/icons';
-import { containers, demoHosts, historyRows } from '@/shared/preview';
+import { usePreviewHosts } from '@/shared/hosts';
+import { containers, historyRows } from '@/shared/preview';
 import type { WorkspaceProps, PreviewHost } from '@/shared/types';
 import { IconButton } from '@/shared/ui';
 import ship from '@/shared/ui/ship.svg';
@@ -109,6 +110,7 @@ export function TerminalPane({
   onNavigate,
   other,
 }: WorkspaceProps & { other?: PreviewHost }) {
+  const { hosts } = usePreviewHosts();
   const [split, change] = useState<'columns' | 'rows' | null>(null);
   const [drawer, open] = useState<number | null>(() => (window.innerHeight >= 740 ? 0 : null));
   const rows = [
@@ -169,7 +171,7 @@ export function TerminalPane({
         <Output host={host} key={host.id} onNavigate={onNavigate} />
         {split && (
           <Output
-            host={other ?? demoHosts.find((h) => h !== host) ?? host}
+            host={other ?? hosts.find((h) => h.id !== host.id) ?? host}
             onNavigate={onNavigate}
           />
         )}

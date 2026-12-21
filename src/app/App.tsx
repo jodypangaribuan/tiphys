@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanelLeft } from 'lucide-react';
 import { Terminal, Close, Sail } from '@/shared/icons';
-import { HostSidebar } from '@/features/hosts';
+import { HostFormDialog, HostSidebar } from '@/features/hosts';
 import { TerminalPane } from '@/features/terminal';
-import { demoHosts } from '@/shared/preview';
+import { usePreviewHosts } from '@/shared/hosts';
 import { IconButton } from '@/shared/ui';
 import type { NavSectionId, PreviewHost } from '@/shared/types';
 import { Login } from './Login';
@@ -17,40 +17,84 @@ import { Workspace } from './Workspace';
 const compact = window.matchMedia('(max-width: 799px)');
 const narrow = window.matchMedia('(max-width: 1099px)');
 
+const EMPTY_HOST: PreviewHost = {
+  id: 'no-host',
+  alias: 'No host selected',
+  address: '0.0.0.0',
+  group: 'Development',
+  user: 'deploy',
+  latency: 0,
+};
+
+type HostModalState = { mode: 'create' } | { mode: 'edit'; host: PreviewHost } | null;
+
 export default function App() {
+  const { hosts, removeHost } = usePreviewHosts();
   const [page, setPage] = useState<NavSectionId>('inventory');
   const [collapsed, collapse] = useState(narrow.matches);
   const [overlay, setOverlay] = useState<'menu' | 'inspector' | 'hosts' | 'search' | 'new' | null>(
     null,
   );
+  const [hostModal, setHostModal] = useState<HostModalState>(null);
   const [unlocked, setUnlocked] = useState(false);
   const [hidden, hide] = useState(false);
-  const [host, select] = useState(demoHosts[0]);
-  const [tabs, setTabs] = useState([demoHosts[0], demoHosts[4]]);
+  const [hostId, setHostId] = useState<string>(() => hosts[0]?.id ?? '');
+  const [inspectedHostId, setInspectedHostId] = useState<string>(() => hosts[0]?.id ?? '');
+  const [tabIds, setTabIds] = useState<string[]>(() =>
+    [hosts[0]?.id, hosts[4]?.id].filter((id): id is string => Boolean(id)),
+  );
   const tabStrip = useRef<HTMLDivElement>(null);
+
+  const tabs = useMemo(
+    () =>
+      tabIds
+        .map((id) => hosts.find((h) => h.id === id))
+        .filter((h): h is PreviewHost => Boolean(h)),
+    [hosts, tabIds],
+  );
+  const host = hosts.find((h) => h.id === hostId) ?? tabs[0] ?? hosts[0] ?? EMPTY_HOST;
+
   const navigate = useCallback((id: NavSectionId) => {
     setPage(id);
     setOverlay(null);
   }, []);
   function pick(h: PreviewHost) {
-    select(h);
-    setTabs((current) => (current.includes(h) ? current : [...current, h]));
+    setHostId(h.id);
+    setInspectedHostId(h.id);
+    setTabIds((current) => (current.includes(h.id) ? current : [...current, h.id]));
     navigate('terminal');
   }
   function close(h: PreviewHost) {
-    const next = tabs.filter((item) => item !== h);
-    setTabs(next);
-    if (h === host && next.length) select(next[next.length - 1]);
+    const next = tabIds.filter((id) => id !== h.id);
+    setTabIds(next);
+    if (h.id === host.id && next.length) setHostId(next[next.length - 1]);
+  }
+  function openCreateHost() {
+    setOverlay(null);
+    setHostModal({ mode: 'create' });
+  }
+  function handleDeleteHost(target: PreviewHost) {
+    removeHost(target.id);
+    const remaining = hosts.filter((h) => h.id !== target.id);
+    const nextTabs = tabIds.filter((id) => id !== target.id);
+    setTabIds(nextTabs);
+    if (hostId === target.id) {
+      setHostId(nextTabs[nextTabs.length - 1] ?? remaining[0]?.id ?? '');
+    }
+    if (inspectedHostId === target.id) {
+      setInspectedHostId(remaining[0]?.id ?? '');
+    }
   }
   const privacy = () => {
     setOverlay(null);
+    setHostModal(null);
     hide(true);
   };
   useEffect(() => {
     tabStrip.current
       ?.querySelector('[data-active=true]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [host, page, tabs, collapsed]);
+  }, [host.id, page, tabs, collapsed]);
   useEffect(() => {
     const resize = () => {
       collapse(narrow.matches);
@@ -58,6 +102,7 @@ export default function App() {
     };
     const keys = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        setHostModal(null);
         setOverlay(null);
         return;
       }
@@ -66,13 +111,17 @@ export default function App() {
       if (e.shiftKey && key === 'b') {
         hide((v) => !v);
         setOverlay(null);
+        setHostModal(null);
       } else if (e.shiftKey && key === 'l') {
         setUnlocked(false);
         setOverlay(null);
+        setHostModal(null);
         hide(false);
       } else if (hidden || !unlocked) return;
-      else if (key === 'k') setOverlay((v) => (v === 'search' ? null : 'search'));
-      else if (key === '1') navigate('terminal');
+      else if (key === 'k') {
+        setHostModal(null);
+        setOverlay((v) => (v === 'search' ? null : 'search'));
+      } else if (key === '1') navigate('terminal');
       else if (key === '2') navigate('files');
       else if (key === '3') navigate('guardrails');
       else if (key === '4') navigate('time-machine');
@@ -93,9 +142,11 @@ export default function App() {
   }
   const palette = overlay === 'search' || overlay === 'new';
   const modal = overlay === 'inspector' || overlay === 'hosts' || overlay === 'menu';
+  const blockingDialog = palette || hostModal !== null;
+  const isInventory = page === 'inventory';
   return (
     <>
-      <div className="app" hidden={hidden} inert={hidden || palette}>
+      <div className="app" hidden={hidden} inert={hidden || blockingDialog}>
         {modal && (
           <button
             autoFocus
@@ -110,6 +161,7 @@ export default function App() {
           privacy={privacy}
           lock={() => {
             setOverlay(null);
+            setHostModal(null);
             setUnlocked(false);
           }}
           search={() => setOverlay('search')}
@@ -124,7 +176,8 @@ export default function App() {
             toggleMenu={() => setOverlay('menu')}
             inspecting={overlay === 'inspector'}
             toggleInspector={() => setOverlay('inspector')}
-            newSession={() => setOverlay('new')}
+            primaryLabel={isInventory ? 'New host' : 'New session'}
+            onPrimaryAction={isInventory ? openCreateHost : () => setOverlay('new')}
           />
           {page === 'terminal' ? (
             <div className="session-layout">
@@ -139,8 +192,8 @@ export default function App() {
                   </IconButton>
                   <div ref={tabStrip} className="tab-scroll">
                     {tabs.map((h) => (
-                      <div className="session-tab" key={h.id} data-active={host === h}>
-                        <button onClick={() => pick(h)} aria-pressed={host === h}>
+                      <div className="session-tab" key={h.id} data-active={host.id === h.id}>
+                        <button onClick={() => pick(h)} aria-pressed={host.id === h.id}>
                           <Terminal width={15} height={15} />
                           {h.alias}
                         </button>
@@ -155,7 +208,7 @@ export default function App() {
                 {tabs.length ? (
                   <TerminalPane
                     host={host}
-                    other={tabs.find((t) => t !== host)}
+                    other={tabs.find((t) => t.id !== host.id)}
                     onNavigate={navigate}
                   />
                 ) : (
@@ -179,6 +232,11 @@ export default function App() {
                 page={page}
                 host={host}
                 tabs={tabs}
+                inspectedHostId={inspectedHostId}
+                onInspectHost={setInspectedHostId}
+                onNewHost={openCreateHost}
+                onEditHost={(target) => setHostModal({ mode: 'edit', host: target })}
+                onDeleteHost={handleDeleteHost}
                 onNavigate={navigate}
                 onPick={pick}
               />
@@ -193,6 +251,7 @@ export default function App() {
               privacy={privacy}
               lock={() => {
                 setOverlay(null);
+                setHostModal(null);
                 setUnlocked(false);
               }}
               search={() => setOverlay('search')}
@@ -203,7 +262,13 @@ export default function App() {
         )}
         {overlay === 'hosts' && (
           <aside className="explorer sheet">
-            <HostSidebar host={host} onNavigate={navigate} onPick={pick} tabs={tabs} />
+            <HostSidebar
+              host={host}
+              onNavigate={navigate}
+              onPick={pick}
+              onNewHost={openCreateHost}
+              tabs={tabs}
+            />
           </aside>
         )}
         {overlay === 'inspector' && (
@@ -216,7 +281,22 @@ export default function App() {
           sessionsOnly={overlay === 'new'}
           onPick={pick}
           onOpen={navigate}
+          onNewHost={openCreateHost}
           close={() => setOverlay(null)}
+        />
+      )}
+      {hostModal && !hidden && (
+        <HostFormDialog
+          initialHost={hostModal.mode === 'edit' ? hostModal.host : null}
+          onClose={() => setHostModal(null)}
+          onSaved={(saved, mode) => {
+            setHostModal(null);
+            setInspectedHostId(saved.id);
+            if (mode === 'create') {
+              setHostId(saved.id);
+              setPage('inventory');
+            }
+          }}
         />
       )}
     </>
