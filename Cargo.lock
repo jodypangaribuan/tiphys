@@ -3898,16 +3898,13 @@ name = "tiphys-app"
 version = "0.1.0"
 dependencies = [
  "serde",
- "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-opener",
  "thiserror 2.0.21",
  "tiphys-core",
- "tiphys-ssh",
  "tiphys-sync",
  "tokio",
- "tracing",
  "tracing-subscriber",
 ]
 
@@ -3919,8 +3916,6 @@ dependencies = [
  "clap",
  "serde_json",
  "tiphys-core",
- "tokio",
- "tracing",
  "tracing-subscriber",
 ]
 
@@ -3933,8 +3928,6 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "tracing",
- "zeroize",
 ]
 
 [[package]]
@@ -3944,7 +3937,6 @@ dependencies = [
  "anyhow",
  "serde",
  "serde_json",
- "tiphys-core",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -3957,8 +3949,6 @@ dependencies = [
  "serde",
  "thiserror 2.0.21",
  "tiphys-core",
- "tokio",
- "tracing",
 ]
 
 [[package]]
@@ -3968,11 +3958,10 @@ dependencies = [
  "keyring",
  "rusqlite",
  "rusqlite_migration",
- "serde",
+ "serde_json",
  "thiserror 2.0.21",
  "tiphys-core",
  "tokio",
- "tracing",
  "zeroize",
 ]
 
@@ -3982,8 +3971,6 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "similar",
- "thiserror 2.0.21",
- "tiphys-core",
 ]
 
 [[package]]

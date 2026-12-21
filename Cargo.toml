@@ -20,8 +20,6 @@ repository = "https://github.com/jodypangaribuan/tiphys"
 
 [workspace.dependencies]
 tiphys-core = { path = "crates/tiphys-core" }
-tiphys-ssh = { path = "crates/tiphys-ssh" }
-tiphys-store = { path = "crates/tiphys-store" }
 tiphys-sync = { path = "crates/tiphys-sync" }
 
 # Storage & credentials (SQLCipher 4.22.0 target; rusqlite_migration 2.9.0 pins rusqlite 0.43 / sqlcipher-src 420.0.0)
