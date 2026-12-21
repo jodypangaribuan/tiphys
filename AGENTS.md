@@ -11,6 +11,11 @@ tiphys/
 ├── crates/
 │   ├── tiphys-core/
 │   │   └── src/
+│   │       ├── connection.rs # provider catalog and workspace inventory
+│   │       ├── terminal.rs  # pane layout and reattachment identity
+│   │       ├── files.rs     # locations and transfer capabilities
+│   │       ├── monitoring.rs # live sample freshness
+│   │       ├── access.rs    # scoped automation evidence
 │   │       ├── host/        # profile, ssh_config parser, key_isolation (#4)
 │   │       ├── safety/      # firewall (#1), deadman (#2), redaction (#3), validator (#5)
 │   │       ├── lens/        # Smart Output Lens detector (#9)
@@ -23,11 +28,11 @@ tiphys/
 │   │                        # broadcast (#8), topology (#11), tunnel (#12)
 │   ├── tiphys-store/
 │   │   └── src/             # SQLCipher + FTS5, rusqlite_migration, OS keyring,
-│   │                        # WAL DatabaseWorker, PostgreSQL-ready repo traits
+│   │                        # WAL DatabaseWorker, workspace inventory, repository traits
 │   ├── tiphys-sync/
-│   │   └── src/             # diff (#5, #6), snapshot (#2, #5)
+│   │   └── src/             # diff (#5, #6), snapshot (#2, #5), revision reconciliation
 │   ├── tiphys-cli/          # clap CLI companion (`tiphys`)
-│   └── tiphys-mcp/          # scoped MCP server (`tiphys-mcp`)
+│   └── tiphys-mcp/          # MCP manifest scaffold (`tiphys-mcp`)
 ├── src-tauri/
 │   ├── capabilities/        # least-privilege Tauri 2 capability JSON
 │   └── src/commands/        # hosts, safety, sync, ops

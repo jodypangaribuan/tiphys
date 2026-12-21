@@ -1,10 +1,10 @@
 # tiphys Feature Specification
 
-When a service goes down, an operator usually has three questions. **What changed since it worked? Can I try a fix on one host? How will I know it worked?** The 15 features below share enough context to answer those questions without leaving the SSH session.
+When a service goes down, an operator usually has three questions. **What changed since it worked? Can I try a fix on one host? How will I know it worked?** The 15 signature features below share enough context to answer those questions without leaving the SSH session.
 
 This is a product proposal. The [implementation baseline](#implementation-baseline) separates existing code from the intended experience. Examples use fictional hosts and synthetic measurements. Suggested defaults and [delivery order](#suggested-delivery-order) are open to testing.
 
-[Demo](#a-five-minute-demo) · [All 15 features](#at-a-glance) · [First session](#first-session) · [Prototype evaluation](#how-to-judge-the-prototype)
+[Demo](#a-five-minute-demo) · [52 platform requirements](#core-platform-foundations) · [15 signature features](#at-a-glance) · [First session](#first-session) · [Prototype evaluation](#how-to-judge-the-prototype)
 
 ## A five-minute demo
 
@@ -42,13 +42,16 @@ A pinned observation is a check result the operator chooses to keep. Use pinned 
 
 ## Implementation baseline
 
+The [desktop layout](ARCHITECTURE.md#desktop-layout) covers the seven platform areas and the signature workflows. Open search with **Cmd+K** or **Ctrl+K** and enter a name or ID, for example `F1` for the file browser or `#11` for topology. Preview screens illustrate workflows without executing remote actions. Status in this document measures underlying functionality separately from the layout.
+
 | Present in the workspace | What still needs to be built |
 | :--- | :--- |
-| [Registered Tauri commands](../src-tauri/src/lib.rs) and [typed client](../src/shared/ipc/client.ts) for host listing, command inspection, redaction, text diffs, validator lookup, lens detection and read-only screening | Live enforcement, remote validation, structured output actions and brokered access. Browser preview uses fallback responses. |
+| [Registered Tauri commands](../src-tauri/src/lib.rs) and [typed client](../src/shared/ipc/client.ts) for provider availability, host listing, command inspection, redaction, text diffs, validator lookup, lens detection and read-only screening | Live enforcement, remote validation, structured output actions and brokered access. Browser preview uses fallback responses. |
 | [SSH](../crates/tiphys-ssh/src/session.rs) and [SFTP](../crates/tiphys-ssh/src/sftp.rs) traits, plus models for drift, transfers, rollout, topology and tunnels | Concrete session lifecycle, authenticated probes, transfers, cancellation and recovery after disconnect. |
+| [Encrypted store](../crates/tiphys-store/src/lib.rs) with workspace inventory, host profiles, command search, keyring access and a database worker | Connect the desktop vault lifecycle to the store, including unlock, import review, workspace selection and recovery. |
 | Local helpers for sensitive paths, runbook parameters, failed hops and incident redaction, plus [snapshot metadata and listing](../crates/tiphys-sync/src/snapshot.rs) | Durable encrypted history and snapshots, detached recovery jobs, collectors, cross-feature links and end-to-end verification. |
 
-Follow the [architecture](ARCHITECTURE.md) when adding these behaviors. Keep decisions and comparison rules in `tiphys-core`, network operations in `tiphys-ssh` and revision storage and line diffs in `tiphys-sync`. Tauri exposes typed operations. React presents decisions and collects user intent. In the feature sections, **IPC** identifies registered helpers and **Planned IPC** identifies proposed commands.
+Follow the [architecture](ARCHITECTURE.md) when adding these behaviors. Keep decisions and comparison rules in `tiphys-core`, SSH operations in `tiphys-ssh`, local persistence in `tiphys-store` and revision comparison in `tiphys-sync`. Tauri exposes typed operations. React presents decisions and collects user intent. In the feature sections, **IPC** identifies registered helpers and **Planned IPC** identifies proposed commands.
 
 ## At a Glance
 
@@ -60,7 +63,7 @@ Follow the [architecture](ARCHITECTURE.md) when adding these behaviors. Keep dec
 | 4 | [Per-Host Key Isolation](#4-per-host-key-isolation) | [Preview the identity at every hop](#preview-the-identity-at-every-hop) | `tiphys-core/src/host/key_isolation.rs` | `src/features/hosts/` |
 | 5 | [Config Time Machine (Diff + Pre-Save Validation)](#5-config-time-machine-diff--automatic-pre-save-validation) | [Undo my change and keep theirs](#undo-my-change-and-keep-theirs) | `tiphys-core/src/safety/validator.rs`, `tiphys-sync/src/{diff,snapshot}.rs` | `src/features/time-machine/` |
 | 6 | [Cross-Server Drift Diff](#6-cross-server-drift-diff) | [Find the smallest difference that fits the symptom](#find-the-smallest-difference-that-fits-the-symptom) | `tiphys-ssh/src/drift.rs`, `tiphys-sync/src/diff.rs` | `src/features/drift/` |
-| 7 | [Ephemeral Scratchpad / Pipe Antar-Server](#7-ephemeral-scratchpad--pipe-antar-server) | [Send a sample instead of the whole file](#send-a-sample-instead-of-the-whole-file) | `tiphys-ssh/src/scratchpad.rs` | `src/features/sftp/` |
+| 7 | [Ephemeral Scratchpad / Pipe Antar-Server](#7-ephemeral-scratchpad--pipe-antar-server) | [Send a sample instead of the whole file](#send-a-sample-instead-of-the-whole-file) | `tiphys-ssh/src/scratchpad.rs` | `src/features/files/` |
 | 8 | [Canary Broadcast (Staged Rollout)](#8-canary-broadcast-rollout-bertahap) | [Stop a rollout even after exit zero](#stop-a-rollout-even-after-exit-zero) | `tiphys-ssh/src/broadcast.rs` | `src/features/broadcast/` |
 | 9 | [Smart Output Lens](#9-smart-output-lens) | [Pin a question to a terminal row](#pin-a-question-to-a-terminal-row) | `tiphys-core/src/lens/detector.rs` | `src/features/terminal/` |
 | 10 | [Context-Aware Command Memory Graph](#10-context-aware-command-memory-graph) | [Search by recovery, then save the investigation](#search-by-recovery-then-save-the-investigation) | `tiphys-core/src/memory/entry.rs` | `src/features/memory/` |
@@ -74,13 +77,120 @@ Follow the [architecture](ARCHITECTURE.md) when adding these behaviors. Keep dec
 
 ## Core Platform Foundations
 
-The following capabilities describe the target platform. For example, the [current SSH config parser](../crates/tiphys-core/src/host/ssh_config.rs) reads concrete host entries and skips wildcard patterns. Resolving `Include` is planned.
+These 52 requirements define the platform behind the [15 signature features](#at-a-glance). The two lists overlap. For example, T3 defines broadcast input and #8 defines how a production rollout proceeds. Use the lettered IDs for platform work and #1 to #15 for the detailed workflows.
 
-- **Host inventory** supports folders, tags, quick search, direct `~/.ssh/config` reading (`Host`, `HostName`, `User`, `Port`, `IdentityFile`, `ProxyJump`, `Include`, `# tiphys:ignore`), and JSON/encrypted export-import.
-- **Authentication** supports passwords, Ed25519/RSA SSH keys, OS keyring integration (`macOS Keychain`, `Windows Credential Manager`, `Linux Secret Service`), SSH agent forwarding, hardware keys/FIDO2, and multi-hop bastion chaining.
-- **Terminal and SFTP** use a native backend (`russh` + `russh-sftp` on Tokio), multi-tab and split panes, persistent/keepalive sessions, TUI geometry safety (`tmux`, `zellij`, `vim`, `htop`), dual-pane SFTP with recursive drag-and-drop, pause/resume background queue, atomic temp-then-rename transfers, inline code editor with syntax highlighting, file previews, and `chmod`/rename/move/search.
-- **Local storage and sync** support offline use via `tiphys-store`: encrypted SQLite with SQLCipher (target `4.22.0`; currently `sqlcipher-src 420.0.0` via `rusqlite 0.43.0` to match `rusqlite_migration 2.9.0`), FTS5 search, `rusqlite_migration 2.9.0`, WAL mode + dedicated Database Worker thread, OS Keyring (`keyring 4.2.0` with `v1`), `zeroize` memory scrubbing, and repository traits ready for a future **PostgreSQL** team backend. Also supports biometric app lock and optional vendor-free sync (Git via `gix` or user-owned shared folder).
-- **Automation** uses a scriptable CLI (`tiphys`), protocol links (`ssh://`, `sftp://`) and a scoped MCP server (`tiphys-mcp` via `rmcp`). All three share the same Rust policies. Open links as previews. Start MCP with selected redacted evidence only. Suggestions enter a draft and cannot grant themselves access or approve execution.
+| Area | Requirements | Related workflows |
+| :--- | ---: | :--- |
+| [Host management and connections](#host-management-and-connections) | 8 | #4, #11 |
+| [Terminal and sessions](#terminal-and-sessions) | 12 | #1, #3, #8, #9, #10 |
+| [File manager and editor](#file-manager-and-editor) | 9 | #2, #5, #6, #7 |
+| [Networking, monitoring and utilities](#networking-monitoring-and-utilities) | 6 | #9, #10, #11, #12, #13, #14 |
+| [Security and access](#security-and-access) | 6 | #1, #3, #4, #15 |
+| [Operating modes, sync and platforms](#operating-modes-sync-and-platforms) | 5 | #5, #10, #13 |
+| [Extensibility, automation and AI](#extensibility-automation-and-ai) | 6 | #1, #3, #10, #15 |
+
+**Partial** means some behavior works in a library, CLI or UI. **Scaffold** means only a model, interface or placeholder exists. **Planned** means the workflow is still a proposal. Each row describes the target behavior. The notes under each table identify the current limits.
+
+### Host management and connections
+
+| ID | Capability | Status | Acceptance example |
+| :--- | :--- | :--- | :--- |
+| H1 | Host inventory | Partial | Organize hosts in folders and groups, assign tags and search by alias, address or tag. Two workspaces can each contain `web`. Renaming one leaves the other unchanged. |
+| H2 | OpenSSH import and live reading | Partial | Read `~/.ssh/config` directly or import a reviewed copy. Resolve `Include`, `Host *` defaults, concrete aliases, `HostName`, `User`, `Port`, `IdentityFile` and `ProxyJump`. Respect `# tiphys:ignore`, report include cycles and show the source of each value. |
+| H3 | Vault backup, import and export | Planned | Export non-secret inventory as JSON. Protect portable backups with a passphrase. Preview conflicts and missing device-bound credentials before restore. An invalid backup must leave the current vault intact. |
+| H4 | Credential and key vault | Partial | Select a password, Ed25519 or RSA key, smartcard or FIDO2 security key. Show the bound identity for each hop (#4). SSH agent forwarding requires separate consent per destination and starts off. |
+| H5 | Multi-hop SSH | Scaffold | Chain bastions and jump hosts. Review each account, identity and server fingerprint. Reject cycles and identify the first failed hop (#11). |
+| H6 | Protocol adapters | Scaffold | Provide SSH, Mosh, Serial and Telnet terminals, SCP, SFTP, FTP, WebDAV and SMB transfers, and RDP and VNC desktops. Explain cleartext risks before opt-in FTP or Telnet use. Do not silently switch protocols. |
+| H7 | Infrastructure integrations | Scaffold | Select Docker containers, Compose stacks, Kubernetes pods, Proxmox guests and WSL distributions by context. Show the exact cluster, namespace or local instance before acting. |
+| H8 | Dynamic provisioning and auto-sync | Planned | Preview additions, replacements and removals from an auto-scaling cloud inventory. Preserve personal tags by provider resource ID. A recycled IP cannot inherit trust or access grants. |
+
+The [inventory repository](../crates/tiphys-store/src/inventory.rs) stores workspace metadata separately from existing SSH profiles. The sidebar filters demo hosts. **Hosts > Import & discover** reads and searches local aliases and hostnames on request. The [parser](../crates/tiphys-core/src/host/ssh_config.rs) skips wildcard patterns and does not expand `Include` yet. The OS keyring adapter exists. **Hosts > Connection types** and `tiphys providers --json` list [provider availability](../crates/tiphys-core/src/connection.rs). No live transport is enabled.
+
+### Terminal and sessions
+
+| ID | Capability | Status | Acceptance example |
+| :--- | :--- | :--- | :--- |
+| T1 | Native or GPU-accelerated rendering | Planned | Measure input-to-paint latency, memory per idle tab and output throughput on each client. Exercise large logs, wide glyphs and a fallback renderer with acceleration unavailable. |
+| T2 | Multi-tab and split panes | Scaffold | Split tabs horizontally and vertically. Keep focus, scrollback, target and dimensions independent per pane. Restore the split tree after restart. |
+| T3 | Input broadcast | Scaffold | Compose once for selected sessions, preview the exact recipients and inspect each target (#1). Route production changes through the canary and explicit promotion in #8. |
+| T4 | Durable sessions | Partial | Reattach to a verified remote session after network loss or app restart. Preserve working directory, environment and running jobs through a remote multiplexer. Offer a fresh shell when the old one is gone. Never replay input. |
+| T5 | Keepalive and TUI layout | Planned | Show stale connections, retry with backoff and send the current pane size on reattach. Resize `tmux`, `zellij`, `screen`, `htop` and `vim` without losing the alternate screen or cursor. |
+| T6 | Completion and highlighting | Planned | Suggest commands in the managed composer, highlight syntax and classify output (#9). Accepting a suggestion only edits the draft. Disable suggestions in password prompts. |
+| T7 | Timestamps and triggers | Planned | Toggle per-line timestamps. Match text patterns across output chunks, debounce alerts and run approved actions such as notifications or bookmarks. Remote text cannot approve execution. |
+| T8 | Session badges | Partial | Keep the account, host and environment visible on each tab and pane. Distinguish production from staging using text as well as color. Flag inferred environments. |
+| T9 | Terminfo and shell integration | Planned | Detect missing terminal definitions, preview the files, then auto-push terminfo and shell hooks only to opted-in hosts. Offer removal and a plain terminal fallback. |
+| T10 | Session recording | Planned | Start, pause, stop and replay a redacted recording with timing and resize events. Show a recording indicator, omit sensitive input and allow local deletion. |
+| T11 | Mobile input row | Planned | Provide Ctrl, Esc, arrows and common tmux symbols. Release a latched modifier on use, focus change or disconnect. |
+| T12 | Personalization | Scaffold | Preview theme, font and layout changes. Detect keybinding conflicts, save preferences per workspace and restore defaults. |
+
+The [terminal model](../crates/tiphys-core/src/terminal.rs) represents splits and compares detached session identities. The import view displays inferred environments. The terminal displays example session badges. Live PTY rendering, remote reattachment and persistent preferences still need adapters.
+
+### File manager and editor
+
+| ID | Capability | Status | Acceptance example |
+| :--- | :--- | :--- | :--- |
+| F1 | Dual-pane browsing | Scaffold | Browse local and remote locations side by side. Each pane retains its own path, selection and navigation history. |
+| F2 | Recursive drag and drop | Planned | Upload or download files and folders from the OS or between panes. Preview conflicts, skipped links and the final destination before writing. |
+| F3 | Background transfer queue | Partial | Show progress per job and batch. Pause, cancel or resume supported transfers after checking the source revision and staged destination. A changed source requires a fresh copy. |
+| F4 | Atomic and safe transfers | Scaffold | Write to a sibling temporary file, verify it and publish by atomic rename when available. Preserve the previous file on failure and disclose unsupported guarantees before overwrite. |
+| F5 | Server-to-server transfer | Scaffold | Offer direct transfer when both endpoints support it. Show when the client must relay instead, with separate permissions and cleanup for each endpoint (#7). |
+| F6 | Shell-based browsing | Planned | When the SFTP subsystem is missing, offer an explicit shell adapter with a reduced action set. Handle spaces and special characters in names as data. |
+| F7 | Inline editor | Planned | Edit remote text with syntax highlighting. Check for concurrent changes, validate the staged file and review its diff before saving (#2, #5). |
+| F8 | Inline previews | Planned | Preview images, PDF, audio, video and Markdown with size limits. Block active content and external resource loads by default. |
+| F9 | File operations | Planned | Search inside files, change permissions with `chmod`, rename, move or delete. Preview affected paths and report partial failures per item. |
+
+[Files](../src/features/files/) is the shared surface for local and remote locations. The [file contracts](../crates/tiphys-core/src/files.rs) model endpoints and source revision checks. The [SFTP interface](../crates/tiphys-ssh/src/sftp.rs) declares directory listing and transfer capabilities. There is no transfer worker yet.
+
+### Networking, monitoring and utilities
+
+| ID | Capability | Status | Acceptance example |
+| :--- | :--- | :--- | :--- |
+| N1 | Visual port forwarding | Scaffold | Show bind address, listening side and destination for Local, Remote and Dynamic/SOCKS5 forwarding. Check conflicts and offer timed presets (#12). |
+| N2 | Snippets and command runner | Partial | Save a reusable command, fill named parameters, preview the expansion and run it against a selected target. Link the outcome to command memory (#10). |
+| N3 | Live host metrics | Partial | Display CPU, RAM, disk, network, uptime and online/offline status with sample age. Show missing data as unknown. Allow live polling to stop independently of passive checks (#14). |
+| N4 | Service and process management | Planned | Inspect systemd or OpenRC services, processes and containers. Confirm the exact unit, process or container before a control action and verify the resulting state. |
+| N5 | Inline web and widget view | Planned | Open a dashboard beside the terminal in an isolated view without privileged Tauri IPC. Identify its origin and any tunnel it depends on. |
+| N6 | External terminal launcher | Planned | Choose an installed terminal and preview the connection destination. Pass structured arguments without credentials. Explain which in-app safeguards end at handoff. |
+
+Current code includes tunnel definitions, runbook parameter extraction and [sample freshness](../crates/tiphys-core/src/monitoring.rs). Monitoring has no live collector. Opening a workspace does not start polling.
+
+### Security and access
+
+| ID | Capability | Status | Acceptance example |
+| :--- | :--- | :--- | :--- |
+| A1 | Local-first encrypted database | Partial | Keep SQLite encrypted with SQLCipher. Specify separate AES field-level protection for selected sensitive values. For zero-knowledge sync, keep payload keys on trusted clients and document visible metadata and recovery limits. |
+| A2 | App lock | Planned | Lock on inactivity or system sleep. Unlock via Face ID, Touch ID, fingerprint or PIN where supported. Hide content and require fresh authorization for pending sensitive actions. |
+| A3 | TOTP and passkeys | Planned | Generate time-based 2FA codes locally and support WebAuthn/passkey login. Keep seeds out of history, recording, export previews and automation. |
+| A4 | Multi-user organizations and RBAC | Planned | Share hosts by organization, workspace and role. Separate permission to view, connect, modify and delegate. Revoke access without distributing private credentials (#15). |
+| A5 | Enterprise identity | Planned | Support enterprise SSO with OIDC and directory integration via LDAP. Preview group-to-role mappings and deny access for unmapped identities. |
+| A6 | Granular external permissions | Partial | Bind each grant to a principal, client, workspace, target, operation, artifact and expiry. Check again before returning results. Deny absent, expired or revoked grants. |
+
+[Local storage](../crates/tiphys-store/src/lib.rs) includes SQLCipher, migrations, FTS5, a WAL worker and OS keyring support. Neither field encryption nor a zero-knowledge sync service ships today. The [scope check](../crates/tiphys-core/src/access.rs) covers selected evidence only. It still needs an authenticated broker. Screen privacy hides the workspace and does not lock the vault.
+
+### Operating modes, sync and platforms
+
+| ID | Capability | Status | Acceptance example |
+| :--- | :--- | :--- | :--- |
+| P1 | Standalone offline mode | Partial | Start without an account or vendor cloud. Read local profiles, inspect drafts and search saved data offline. Queue sync only after explicit enrollment. |
+| P2 | Self-hosted sync | Planned | Deploy a private sync server with Docker. Enroll and revoke devices, restore a backup and keep working locally during outages. |
+| P3 | Vendor-free encrypted sync | Partial | Sync encrypted records through a Git repository (`gix`), GitHub Gist, a compatible Gitea endpoint or a shared folder via Syncthing, Dropbox, Google Drive, OneDrive or SMB. Preserve both sides of concurrent edits. Exclude live database, WAL and keyring files. |
+| P4 | Cross-platform clients | Scaffold | Target macOS, Windows, Linux, Web, iOS and Android. List which transports, key stores and background tasks each build supports. Explain when a web client needs a trusted bridge. |
+| P5 | Built-in updater | Planned | Check for signed releases on supported clients. Verify before installation, defer restart during transfers or recovery and preserve a working install on verification failure. |
+
+Local tools run without an account. [Revision reconciliation](../crates/tiphys-sync/src/reconcile.rs) handles divergent edits in memory. No provider uploads data. The Docker lab, browser preview and mobile entry point are development tools. They do not constitute a sync server or feature-complete clients.
+
+### Extensibility, automation and AI
+
+| ID | Capability | Status | Acceptance example |
+| :--- | :--- | :--- | :--- |
+| X1 | Sandboxed extensions | Planned | Enable plugins per workspace, review requested permissions and revoke them on disable. A denied capability must remain unavailable to the plugin. |
+| X2 | Config as code | Planned | Validate a declarative workspace file, preview changes and apply them idempotently. Evaluate restricted Lua as an optional format. Keep credentials in the keyring and reference them by ID. |
+| X3 | CLI companion and REST API bridge | Partial | Offer scriptable operations with structured results and predictable errors. Keep the API bridge disabled until explicitly configured and scoped. Apply the same policy to equivalent desktop and automation actions. |
+| X4 | URI protocol handler | Planned | Preview `ssh://`, `sftp://` and `telnet://` destinations before opening. Reject embedded passwords, commands and unsupported schemes. Never connect on receipt. |
+| X5 | Built-in AI assistant | Planned | Choose a provider with a user-supplied API key or a local Ollama model. Preview selected, redacted terminal context before sending. Return suggested commands as editable drafts with no automatic execution. |
+| X6 | Built-in MCP server | Scaffold | Offer coding agents selected redacted evidence first. Require explicit, expiring permissions for host tools. Never expose raw SSH private keys or passwords. An agent cannot approve its own request. |
+
+The [CLI](../crates/tiphys-cli/src/main.rs) implements `providers`, `hosts`, `check-cmd`, `validator` and `redact`. The [MCP entry point](../crates/tiphys-mcp/src/main.rs) prints a scaffold manifest. The proposed `rmcp` server, API listener and AI providers are inactive.
 
 ### First session
 
@@ -311,7 +421,7 @@ Quickly moving a certificate, JSON payload, long snippet, or small helper file f
 - **Safeguards and edge cases**
   - Temp files are created with restrictive mode `0600` using unpredictable IDs (no predictable symlink targets).
   - Relay buffers stay in memory and are cleared via `zeroize` once flushed.
-- **Ownership** `crates/tiphys-ssh/src/scratchpad.rs` | `src/features/sftp/`
+- **Ownership** `crates/tiphys-ssh/src/scratchpad.rs` | `src/features/files/`
 - **Planned IPC** `send_scratchpad`, `list_ephemeral_artifacts`, `cleanup_scratchpad`.
 - **Acceptance criteria**
   - On clean close, each `delete_on_close` artifact has either confirmed deletion or a visible cleanup warning.
@@ -579,6 +689,10 @@ A contractor asks, "Are checkout requests still failing after the deploy?" Offer
 ---
 
 ## Suggested delivery order
+
+These milestones cover the signature workflows. Track the remaining platform items separately, including other transports, mobile clients, enterprise identity and extensions.
+
+**Platform prerequisites.** Start offline with H1, H2, A1 and P1. Before live diagnosis, connect H4 to the first SSH adapter in H6, then add T2, T5 and T8. Build F1 and F4 before remote saves in F7. Require the A6 broker before exposing external tools in X3, X5 or X6.
 
 Start with a demo that can fail in front of the team. Use local fixtures for three web nodes, one changed port, a later unrelated edit and a successful reload followed by HTTP 502. Give the operator one goal, to restore checkout on the failing node without touching either healthy peer. Keep simulated actions visibly labeled.
 

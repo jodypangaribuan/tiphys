@@ -4,9 +4,16 @@
 
 Built with **Tauri 2**, **React 19**, **Vite 8**, **Tailwind CSS v4**, and a modular **Rust** Cargo workspace.
 
+The navy workspace opens with a sample terminal. Explore demo sessions, split panes, the file browser and the host inspector without connecting to a server. Press **Cmd+K** or **Ctrl+K** to find a host, tool or specification ID such as `H2` or `#8`.
+
+In the desktop app, **Hosts > Import & discover** reads local OpenSSH profiles on request. **Security > Guardrails** and **Files > Time Machine** run local inspections and text comparisons. Terminal output, telemetry and remote actions are previews. Closing a view discards its sample edits.
+
+![Demo terminal with the host tree, command history and resource inspector](docs/images/workspace.png)
+
 ## Documentation
 
-- [Feature Specification](docs/FEATURES.md): design, invariants, and ownership for all 15 signature features
+- [Platform requirements](docs/FEATURES.md#core-platform-foundations) cover 52 capabilities in seven areas, with implementation status and acceptance examples.
+- [Signature workflows](docs/FEATURES.md#at-a-glance) describe the 15 operational features and their owners.
 - [Architecture](docs/ARCHITECTURE.md): crate dependency graph, layer rules, and naming conventions
 - [Agent & Commit Guidelines](AGENTS.md): coding standards, security rules, installed skills, and commit conventions
 - [Docker Setup](docker/README.md): minimal CLI/MCP images and disposable multi-hop SSH sandbox lab
@@ -16,15 +23,15 @@ Built with **Tauri 2**, **React 19**, **Vite 8**, **Tailwind CSS v4**, and a mod
 ```text
 tiphys/
 ├── crates/
-│   ├── tiphys-core/   # Host/key isolation, SSH config parser, firewall, redaction, dead-man,
+│   ├── tiphys-core/   # Inventory, sessions, files, monitoring, access policies, SSH parser,
 │   │                  # validators, output lens, command memory, radar, incident bundles, sharing
-│   ├── tiphys-ssh/    # Async SSH/SFTP, drift diff, scratchpad, canary broadcast, topology, tunnels
-│   ├── tiphys-store/  # Local-first SQLite + SQLCipher, FTS5, migrations, OS keyring, WAL worker
-│   ├── tiphys-sync/   # Config Time Machine line diffing & encrypted snapshot store traits
+│   ├── tiphys-ssh/    # SSH/SFTP interfaces, drift, scratchpad, canary, topology, tunnel models
+│   ├── tiphys-store/  # Workspace inventory, SQLite + SQLCipher, FTS5, OS keyring, WAL worker
+│   ├── tiphys-sync/   # Line diffs, snapshot interfaces and revision reconciliation
 │   ├── tiphys-cli/    # Scriptable CLI companion (`tiphys`)
 │   └── tiphys-mcp/    # Scoped MCP server scaffold (`tiphys-mcp`)
 ├── src-tauri/         # Tauri 2 desktop/mobile shell, capabilities, IPC commands
-├── src/               # Feature-sliced React 19 + Tailwind CSS v4 + xterm.js cockpit UI
+├── src/               # React 19 + Tailwind CSS v4, feature slices and typed IPC
 ├── docs/              # Feature specs and architecture docs
 └── .agents/skills/    # Project-local agent skills
 ```
@@ -45,6 +52,12 @@ Frontend-only preview (without Rust backend):
 
 ```bash
 pnpm dev
+```
+
+Check provider availability locally without opening a connection or reading SSH profiles.
+
+```bash
+cargo run --locked -p tiphys-cli -- providers --json
 ```
 
 ## Checks
