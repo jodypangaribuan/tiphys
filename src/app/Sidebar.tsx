@@ -118,12 +118,11 @@ export function Sidebar({
       <div className="account">
         <button className="account-button" onClick={() => navigate('sync')} title="Local workspace">
           <span className="avatar">
-            <Keyboard width={17} height={17} />
+            <Keyboard width={16} height={16} />
           </span>
-          <span>
+          <span className="account-meta">
             Demo workspace<small>Local preview</small>
           </span>
-          <Switch width={15} height={15} />
         </button>
         <IconButton title="Expiry radar" onClick={() => navigate('radar')}>
           <Bell />

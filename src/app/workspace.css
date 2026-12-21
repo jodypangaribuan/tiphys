@@ -111,27 +111,39 @@
   }
   .account {
     flex: none;
+    gap: 2px;
     padding: 12px 0 3px;
   }
   .account-button {
-    padding: 0 0 0 6px;
-    line-height: 18px;
+    padding: 0 0 0 4px;
+    line-height: 17px;
     gap: 8px;
     font-size: 13px;
     color: var(--secondary);
+    overflow: hidden;
+  }
+  .account-meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .account-button small {
     display: block;
-    font-size: 12px;
+    font-size: 11.5px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .avatar {
     display: grid;
     place-items: center;
+    flex-shrink: 0;
     background: var(--raised);
     border: 1px solid #414244;
     border-radius: 50%;
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
     color: var(--secondary);
   }
   .sidebar[data-collapsed='true'] {
