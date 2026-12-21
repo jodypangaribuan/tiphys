@@ -6,6 +6,8 @@ import {
   type HostCategory,
   STORAGE_KEY,
   createInitialState,
+  getContrastingTextColor,
+  getOwnValue,
   lightenHex,
   loadState,
   slugifyCategoryId,
@@ -25,6 +27,7 @@ export function CustomizationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty('--accent', state.accent);
+    root.style.setProperty('--accent-fg', getContrastingTextColor(state.accent));
     root.style.setProperty('--link', lightenHex(state.accent, 0.24));
   }, [state.accent]);
 
@@ -32,7 +35,7 @@ export function CustomizationProvider({ children }: { children: ReactNode }) {
     const fallback = state.categories[0];
 
     const getCategoryForHost = (host: PreviewHost): HostCategory => {
-      const mappedId = state.hostCategories[host.id];
+      const mappedId = getOwnValue(state.hostCategories, host.id);
       return (
         state.categories.find((c) => c.id === mappedId) ??
         state.categories.find((c) => c.name.toLowerCase() === host.group.toLowerCase()) ??
@@ -41,7 +44,7 @@ export function CustomizationProvider({ children }: { children: ReactNode }) {
     };
 
     const getColorForHost = (host: PreviewHost): string => {
-      return state.hostColors[host.id] ?? getCategoryForHost(host).color;
+      return getOwnValue(state.hostColors, host.id) ?? getCategoryForHost(host).color;
     };
 
     return {

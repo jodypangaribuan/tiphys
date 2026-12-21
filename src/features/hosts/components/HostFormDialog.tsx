@@ -13,6 +13,7 @@ import { type CSSProperties, type FormEvent, useMemo, useState } from 'react';
 import {
   COLOR_SWATCHES,
   type GuardLevel,
+  getOwnValue,
   guardLevelLabel,
   hexWithAlpha,
   useCustomization,
@@ -60,7 +61,9 @@ export function HostFormDialog({ initialHost = null, onClose, onSaved }: HostFor
   const initialProtocol: HostProtocol = initialHost?.protocol ?? 'ssh';
   const initialProtoMeta = getProtocolMeta(initialProtocol);
   const initialCategory = initialHost ? getCategoryForHost(initialHost) : state.categories[0];
-  const initialColor = initialHost ? (state.hostColors[initialHost.id] ?? null) : null;
+  const initialColor = initialHost
+    ? (getOwnValue(state.hostColors, initialHost.id) ?? null)
+    : null;
 
   const [section, setSection] = useState<SectionId>('target');
   const [error, setError] = useState<string | null>(null);

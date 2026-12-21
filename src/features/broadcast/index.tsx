@@ -4,7 +4,7 @@ import { Action, Rows, Tool } from '@/shared/ui';
 import type { WorkspaceProps } from '@/shared/types';
 export function BroadcastView({ host, onNavigate }: WorkspaceProps) {
   const { hosts } = usePreviewHosts();
-  const [canary, select] = useState(host.alias);
+  const [canaryId, select] = useState(host.id);
   const [preview, set] = useState(false);
   return (
     <Tool
@@ -28,20 +28,20 @@ export function BroadcastView({ host, onNavigate }: WorkspaceProps) {
       </div>
       <Rows
         head={['Canary', 'Host', 'Exit', 'Health check']}
-        rows={hosts.slice(0, host.group === 'Production' ? 4 : 8).map((h) => [
+        rows={hosts.map((h) => [
           <input
             type="radio"
             aria-label={h.alias}
             key={h.id}
-            checked={canary === h.alias}
+            checked={canaryId === h.id}
             onChange={() => {
-              select(h.alias);
+              select(h.id);
               set(false);
             }}
           />,
           h.alias,
-          preview && canary === h.alias ? '0' : '',
-          preview && canary === h.alias ? 'Passed' : 'Waiting',
+          preview && canaryId === h.id ? '0' : '',
+          preview && canaryId === h.id ? 'Passed' : 'Waiting',
         ])}
       />
     </Tool>

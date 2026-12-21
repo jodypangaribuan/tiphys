@@ -60,6 +60,7 @@ export function Workspace({
   onNewHost,
   onEditHost,
   onDeleteHost,
+  onNavigateHost,
   ...props
 }: WorkspaceProps & {
   page: Exclude<NavSectionId, 'terminal'>;
@@ -69,6 +70,7 @@ export function Workspace({
   onNewHost?: () => void;
   onEditHost?: (host: PreviewHost) => void;
   onDeleteHost?: (host: PreviewHost) => void;
+  onNavigateHost?: (id: NavSectionId, target: PreviewHost) => void;
   onPick: (host: PreviewHost) => void;
 }) {
   if (page === 'inventory') {
@@ -81,6 +83,7 @@ export function Workspace({
         onNewHost={onNewHost}
         onEditHost={onEditHost}
         onDeleteHost={onDeleteHost}
+        onNavigateHost={onNavigateHost}
       />
     );
   }

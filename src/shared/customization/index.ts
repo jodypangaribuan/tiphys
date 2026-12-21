@@ -5,6 +5,8 @@ export {
   COLOR_SWATCHES,
   type GuardLevel,
   type HostCategory,
+  getContrastingTextColor,
+  getOwnValue,
   guardLevelDescription,
   guardLevelLabel,
   hexWithAlpha,

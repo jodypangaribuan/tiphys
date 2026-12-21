@@ -40,6 +40,7 @@ export default function App() {
   const [hidden, hide] = useState(false);
   const [hostId, setHostId] = useState<string>(() => hosts[0]?.id ?? '');
   const [inspectedHostId, setInspectedHostId] = useState<string>(() => hosts[0]?.id ?? '');
+  const [toolHostId, setToolHostId] = useState<string | null>(null);
   const [tabIds, setTabIds] = useState<string[]>(() =>
     [hosts[0]?.id, hosts[4]?.id].filter((id): id is string => Boolean(id)),
   );
@@ -53,14 +54,23 @@ export default function App() {
     [hosts, tabIds],
   );
   const host = hosts.find((h) => h.id === hostId) ?? tabs[0] ?? hosts[0] ?? EMPTY_HOST;
+  const toolHost = toolHostId ? (hosts.find((h) => h.id === toolHostId) ?? host) : host;
 
   const navigate = useCallback((id: NavSectionId) => {
     setPage(id);
+    setToolHostId(null);
+    setOverlay(null);
+  }, []);
+  const navigateForHost = useCallback((id: NavSectionId, target: PreviewHost) => {
+    setPage(id);
+    setInspectedHostId(target.id);
+    setToolHostId(target.id);
     setOverlay(null);
   }, []);
   function pick(h: PreviewHost) {
     setHostId(h.id);
     setInspectedHostId(h.id);
+    setToolHostId(null);
     setTabIds((current) => (current.includes(h.id) ? current : [...current, h.id]));
     navigate('terminal');
   }
@@ -83,6 +93,9 @@ export default function App() {
     }
     if (inspectedHostId === target.id) {
       setInspectedHostId(remaining[0]?.id ?? '');
+    }
+    if (toolHostId === target.id) {
+      setToolHostId(null);
     }
   }
   const privacy = () => {
@@ -108,16 +121,21 @@ export default function App() {
       }
       if (!(e.metaKey || e.ctrlKey) || e.altKey || e.repeat) return;
       const key = e.key.toLowerCase();
-      if (e.shiftKey && key === 'b') {
-        hide((v) => !v);
-        setOverlay(null);
-        setHostModal(null);
-      } else if (e.shiftKey && key === 'l') {
+      if (e.shiftKey && key === 'l') {
+        if (!unlocked) return;
         setUnlocked(false);
         setOverlay(null);
         setHostModal(null);
         hide(false);
-      } else if (hidden || !unlocked) return;
+        e.preventDefault();
+        return;
+      }
+      if (!unlocked) return;
+      if (e.shiftKey && key === 'b') {
+        hide((v) => !v);
+        setOverlay(null);
+        setHostModal(null);
+      } else if (hidden) return;
       else if (key === 'k') {
         setHostModal(null);
         setOverlay((v) => (v === 'search' ? null : 'search'));
@@ -230,7 +248,7 @@ export default function App() {
             <div className="canvas" key={page}>
               <Workspace
                 page={page}
-                host={host}
+                host={toolHost}
                 tabs={tabs}
                 inspectedHostId={inspectedHostId}
                 onInspectHost={setInspectedHostId}
@@ -238,6 +256,7 @@ export default function App() {
                 onEditHost={(target) => setHostModal({ mode: 'edit', host: target })}
                 onDeleteHost={handleDeleteHost}
                 onNavigate={navigate}
+                onNavigateHost={navigateForHost}
                 onPick={pick}
               />
             </div>
@@ -293,7 +312,6 @@ export default function App() {
             setHostModal(null);
             setInspectedHostId(saved.id);
             if (mode === 'create') {
-              setHostId(saved.id);
               setPage('inventory');
             }
           }}

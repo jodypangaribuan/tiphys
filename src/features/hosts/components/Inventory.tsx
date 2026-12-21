@@ -13,7 +13,10 @@ import { listSshHosts, isTauriRuntime } from '@/shared/ipc';
 import { Action, Options, Rows, Tool } from '@/shared/ui';
 import ship from '@/shared/ui/ship.svg';
 
-type FilterId = 'all' | 'active' | string;
+type InventoryFilter =
+  | { kind: 'all' }
+  | { kind: 'active' }
+  | { kind: 'category'; id: string };
 
 export function Inventory({
   host,
@@ -24,6 +27,7 @@ export function Inventory({
   onEditHost,
   onDeleteHost,
   onNavigate,
+  onNavigateHost,
   onPick,
 }: WorkspaceProps & {
   tabs?: PreviewHost[];
@@ -32,12 +36,13 @@ export function Inventory({
   onNewHost?: () => void;
   onEditHost?: (host: PreviewHost) => void;
   onDeleteHost?: (host: PreviewHost) => void;
+  onNavigateHost?: (page: WorkspaceProps['onNavigate'] extends (id: infer T) => void ? T : never, target: PreviewHost) => void;
   onPick: (h: PreviewHost) => void;
 }) {
   const { hosts: allHosts, resetHosts } = usePreviewHosts();
   const { state, getCategoryForHost, getColorForHost } = useCustomization();
   const [q, setQuery] = useState('');
-  const [filter, setFilter] = useState<FilterId>('all');
+  const [filter, setFilter] = useState<InventoryFilter>({ kind: 'all' });
   const [localInspectedId, setLocalInspectedId] = useState<string>(host.id);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
@@ -53,32 +58,35 @@ export function Inventory({
 
   const tabIdSet = useMemo(() => new Set(tabs.map((t) => t.id)), [tabs]);
 
-  const counts = useMemo(() => {
-    const map: Record<string, number> = {
-      all: allHosts.length,
-      active: allHosts.filter((h) => tabIdSet.has(h.id)).length,
-    };
+  const { allCount, activeCount, categoryCounts } = useMemo(() => {
+    const byCategory: Record<string, number> = Object.create(null) as Record<string, number>;
     for (const cat of state.categories) {
-      map[cat.id] = 0;
+      byCategory[cat.id] = 0;
     }
+    let active = 0;
     for (const h of allHosts) {
+      if (tabIdSet.has(h.id)) active += 1;
       const cat = getCategoryForHost(h);
-      map[cat.id] = (map[cat.id] ?? 0) + 1;
+      byCategory[cat.id] = (Object.hasOwn(byCategory, cat.id) ? byCategory[cat.id] : 0) + 1;
     }
-    return map;
+    return {
+      allCount: allHosts.length,
+      activeCount: active,
+      categoryCounts: byCategory,
+    };
   }, [allHosts, tabIdSet, state, getCategoryForHost]);
 
-  const activeFilter: FilterId =
-    filter === 'all' || filter === 'active' || state.categories.some((c) => c.id === filter)
+  const activeFilter: InventoryFilter =
+    filter.kind !== 'category' || state.categories.some((c) => c.id === filter.id)
       ? filter
-      : 'all';
+      : { kind: 'all' };
 
   const hosts = useMemo(() => {
     const query = q.trim().toLowerCase();
     return allHosts.filter((h) => {
       const cat = getCategoryForHost(h);
-      if (activeFilter === 'active' && !tabIdSet.has(h.id)) return false;
-      if (activeFilter !== 'all' && activeFilter !== 'active' && cat.id !== activeFilter) {
+      if (activeFilter.kind === 'active' && !tabIdSet.has(h.id)) return false;
+      if (activeFilter.kind === 'category' && cat.id !== activeFilter.id) {
         return false;
       }
       if (!query) return true;
@@ -125,12 +133,10 @@ export function Inventory({
       hops.push('ProxyCmd');
     } else if (selected.proxyJump) {
       hops.push(selected.proxyJump);
-    } else if (effectiveFirewall === 'strict' && selectedProto?.usesJumpHost) {
-      hops.push('bastion');
     }
     hops.push(selected.alias);
     return hops;
-  }, [selected, effectiveFirewall, selectedProto?.usesJumpHost]);
+  }, [selected]);
   const endpointOf = (item: PreviewHost) => formatHostEndpoint(item);
 
   return (
@@ -155,11 +161,11 @@ export function Inventory({
           <button
             type="button"
             className="manifest-filter"
-            aria-pressed={activeFilter === 'all'}
-            onClick={() => setFilter('all')}
+            aria-pressed={activeFilter.kind === 'all'}
+            onClick={() => setFilter({ kind: 'all' })}
           >
             <span>All</span>
-            <small>{counts.all}</small>
+            <small>{allCount}</small>
           </button>
 
           {state.categories.map((cat) => (
@@ -167,23 +173,23 @@ export function Inventory({
               key={cat.id}
               type="button"
               className="manifest-filter"
-              aria-pressed={activeFilter === cat.id}
-              onClick={() => setFilter(cat.id)}
+              aria-pressed={activeFilter.kind === 'category' && activeFilter.id === cat.id}
+              onClick={() => setFilter({ kind: 'category', id: cat.id })}
             >
               <i className="cat-dot" style={{ background: cat.color }} aria-hidden="true" />
               <span>{cat.name}</span>
-              <small>{counts[cat.id] ?? 0}</small>
+              <small>{Object.hasOwn(categoryCounts, cat.id) ? categoryCounts[cat.id] : 0}</small>
             </button>
           ))}
 
           <button
             type="button"
             className="manifest-filter"
-            aria-pressed={activeFilter === 'active'}
-            onClick={() => setFilter('active')}
+            aria-pressed={activeFilter.kind === 'active'}
+            onClick={() => setFilter({ kind: 'active' })}
           >
             <span>Active</span>
-            <small>{counts.active}</small>
+            <small>{activeCount}</small>
           </button>
         </div>
 
@@ -423,19 +429,41 @@ export function Inventory({
               </button>
 
               <div className="briefing-shortcuts">
-                <button type="button" onClick={() => onNavigate('files')}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNavigateHost ? onNavigateHost('files', selected) : onNavigate('files')
+                  }
+                >
                   <Folder width={14} height={14} />
                   Files
                 </button>
-                <button type="button" onClick={() => onNavigate('topology')}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNavigateHost ? onNavigateHost('topology', selected) : onNavigate('topology')
+                  }
+                >
                   <Routes width={14} height={14} />
                   Topology
                 </button>
-                <button type="button" onClick={() => onNavigate('drift')}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNavigateHost ? onNavigateHost('drift', selected) : onNavigate('drift')
+                  }
+                >
                   <Compare width={14} height={14} />
                   Drift diff
                 </button>
-                <button type="button" onClick={() => onNavigate('guardrails')}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNavigateHost
+                      ? onNavigateHost('guardrails', selected)
+                      : onNavigate('guardrails')
+                  }
+                >
                   <Guard width={14} height={14} />
                   Guardrails
                 </button>

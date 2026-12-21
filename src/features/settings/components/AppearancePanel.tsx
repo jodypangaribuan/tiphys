@@ -4,6 +4,7 @@ import {
   ACCENT_PRESETS,
   COLOR_SWATCHES,
   type GuardLevel,
+  getOwnValue,
   useCustomization,
 } from '@/shared/customization';
 import { formatHostEndpoint, usePreviewHosts } from '@/shared/hosts';
@@ -187,7 +188,7 @@ export function AppearancePanel() {
             hosts.map((h) => {
               const cat = getCategoryForHost(h);
               const color = getColorForHost(h);
-              const hasOverride = Boolean(state.hostColors[h.id]);
+              const hasOverride = getOwnValue(state.hostColors, h.id) !== undefined;
               return (
                 <div key={h.id} className="host-theme-row">
                   <div className="host-theme-label">

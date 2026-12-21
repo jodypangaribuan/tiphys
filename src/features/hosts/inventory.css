@@ -922,6 +922,12 @@
   @media (max-width: 780px) {
     .host-modal.host-sheet {
       grid-template-columns: 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
+      height: 90dvh;
+    }
+    .host-sheet-main {
+      min-height: 0;
+      max-height: none;
     }
     .host-sheet-rail {
       border-right: none;
