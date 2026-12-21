@@ -1,13 +1,23 @@
-import { Activity } from 'lucide-react';
-import { EmptyFeatureView } from '@/shared/ui';
-
+import { useState } from 'react';
+import { Action, Rows, Tool } from '@/shared/ui';
 export function RadarView() {
+  const [read, mark] = useState(false);
   return (
-    <EmptyFeatureView
-      icon={Activity}
-      title="Passive Drift & Expiry Radar"
-      summary="Zero-agent background checks run only during active sessions: SSL cert expiry (<14d), disk/inode pressure (>85%), and pending reboot-required flags."
-      cratePath="crates/tiphys-core/src/radar/"
-    />
+    <Tool
+      title="Expiry radar"
+      sub="Observations from the last session"
+      actions={
+        <Action onClick={() => mark(!read)}>{read ? 'Show all' : 'Dismiss reviewed'}</Action>
+      }
+    >
+      <Rows
+        head={['Host', 'Finding', 'Value', 'Window']}
+        rows={[
+          ['web-prod-01', 'TLS expiry', '9 days', '14 days'],
+          ['db-primary', 'Disk usage', '88%', '85%'],
+          ['redis-01', 'Reboot required', 'Pending', 'Next maintenance'],
+        ].slice(read ? 2 : 0)}
+      />
+    </Tool>
   );
 }
