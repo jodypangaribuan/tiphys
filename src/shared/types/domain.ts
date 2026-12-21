@@ -57,16 +57,61 @@ export interface LineDiff {
   lines: DiffLine[];
 }
 
+/** Public provider metadata, with no target or authentication information. */
+export interface ConnectionProvider {
+  id: string;
+  label: string;
+  group: 'terminal' | 'files' | 'desktop' | 'integration';
+  status: 'importOnly' | 'planned';
+}
+
 export type NavSectionId =
   | 'terminal'
-  | 'sftp'
-  | 'guardrails'
+  | 'inventory'
+  | 'connections'
+  | 'discovery'
+  | 'files'
+  | 'editor'
+  | 'transfers'
   | 'time-machine'
   | 'drift'
-  | 'broadcast'
-  | 'memory'
+  | 'scratchpad'
+  | 'monitoring'
+  | 'services'
+  | 'radar'
+  | 'incidents'
+  | 'web'
   | 'topology'
   | 'tunnels'
-  | 'incidents'
-  | 'radar'
-  | 'sharing';
+  | 'broadcast'
+  | 'memory'
+  | 'snippets'
+  | 'recordings'
+  | 'lens'
+  | 'guardrails'
+  | 'recovery'
+  | 'sharing'
+  | 'vault'
+  | 'team'
+  | 'permissions'
+  | 'assistant'
+  | 'automation'
+  | 'plugins'
+  | 'settings'
+  | 'sessions'
+  | 'sync'
+  | 'platform';
+
+export interface PreviewHost {
+  id: string;
+  alias: string;
+  address: string;
+  group: string;
+  user: string;
+  latency: number;
+}
+
+export interface WorkspaceProps {
+  host: PreviewHost;
+  onNavigate: (id: NavSectionId) => void;
+}

@@ -11,6 +11,11 @@ tiphys/
 ├── crates/
 │   ├── tiphys-core/
 │   │   └── src/
+│   │       ├── connection.rs # provider catalog and workspace inventory
+│   │       ├── terminal.rs  # pane layout and reattachment identity
+│   │       ├── files.rs     # locations and transfer capabilities
+│   │       ├── monitoring.rs # live sample freshness
+│   │       ├── access.rs    # scoped automation evidence
 │   │       ├── host/        # profile, ssh_config parser, key_isolation (#4)
 │   │       ├── safety/      # firewall (#1), deadman (#2), redaction (#3), validator (#5)
 │   │       ├── lens/        # Smart Output Lens detector (#9)
@@ -21,10 +26,13 @@ tiphys/
 │   ├── tiphys-ssh/
 │   │   └── src/             # session, sftp, drift (#6), scratchpad (#7),
 │   │                        # broadcast (#8), topology (#11), tunnel (#12)
+│   ├── tiphys-store/
+│   │   └── src/             # SQLCipher + FTS5, rusqlite_migration, OS keyring,
+│   │                        # WAL DatabaseWorker, workspace inventory, repository traits
 │   ├── tiphys-sync/
-│   │   └── src/             # diff (#5, #6), snapshot (#2, #5)
+│   │   └── src/             # diff (#5, #6), snapshot (#2, #5), revision reconciliation
 │   ├── tiphys-cli/          # clap CLI companion (`tiphys`)
-│   └── tiphys-mcp/          # scoped MCP server (`tiphys-mcp`)
+│   └── tiphys-mcp/          # MCP manifest scaffold (`tiphys-mcp`)
 ├── src-tauri/
 │   ├── capabilities/        # least-privilege Tauri 2 capability JSON
 │   └── src/commands/        # hosts, safety, sync, ops
@@ -77,7 +85,7 @@ Use the relevant skill in `.agents/skills/` whenever working on that layer:
 
 - **Conventional Commits** required: `<type>(<scope>): <imperative summary>`
   - Allowed types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `chore`, `build`, `ci`, `security`
-  - Recommended scopes: `core`, `ssh`, `sync`, `cli`, `mcp`, `tauri`, `ui`, `hosts`, `terminal`, `sftp`, `guardrails`, `time-machine`, `drift`, `broadcast`, `memory`, `topology`, `tunnels`, `incidents`, `radar`, `sharing`, `docs`, `ci`, `deps`
+  - Recommended scopes: `core`, `ssh`, `store`, `sync`, `cli`, `mcp`, `tauri`, `ui`, `hosts`, `terminal`, `sftp`, `guardrails`, `time-machine`, `drift`, `broadcast`, `memory`, `topology`, `tunnels`, `incidents`, `radar`, `sharing`, `docs`, `ci`, `deps`
   - Keep subject lowercase, imperative mood, max 72 characters, no trailing period.
   - Add a short body explaining *why* (not just *what*) whenever a change spans multiple files or alters behavior/security invariants.
   - Mark breaking changes with `!` (for example `feat(core)!: change vault schema v2`).

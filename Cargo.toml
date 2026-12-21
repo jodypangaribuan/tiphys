@@ -3,6 +3,7 @@ resolver = "3"
 members = [
   "crates/tiphys-core",
   "crates/tiphys-ssh",
+  "crates/tiphys-store",
   "crates/tiphys-sync",
   "crates/tiphys-cli",
   "crates/tiphys-mcp",
@@ -19,8 +20,12 @@ repository = "https://github.com/jodypangaribuan/tiphys"
 
 [workspace.dependencies]
 tiphys-core = { path = "crates/tiphys-core" }
-tiphys-ssh = { path = "crates/tiphys-ssh" }
 tiphys-sync = { path = "crates/tiphys-sync" }
+
+# Storage & credentials (SQLCipher 4.22.0 target; rusqlite_migration 2.9.0 pins rusqlite 0.43 / sqlcipher-src 420.0.0)
+rusqlite = { version = "0.43.0", features = ["bundled-sqlcipher-vendored-openssl"] }
+rusqlite_migration = "2.9.0"
+keyring = { version = "4.2.0", features = ["v1"] }
 
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"

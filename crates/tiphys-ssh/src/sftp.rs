@@ -20,6 +20,14 @@ pub struct RemoteEntry {
 
 /// Interface for async remote file operations.
 pub trait SftpClient: Send + Sync {
+    /// Opt into transfer guarantees only after negotiating server support.
+    fn transfer_capabilities(&self) -> tiphys_core::files::TransferCapabilities {
+        tiphys_core::files::TransferCapabilities {
+            resume: false,
+            atomic_rename: false,
+        }
+    }
+
     /// List entries inside a remote directory path.
     fn list_dir(
         &self,

@@ -1,13 +1,48 @@
-import { Radio } from 'lucide-react';
-import { EmptyFeatureView } from '@/shared/ui';
-
-export function BroadcastView() {
+import { useState } from 'react';
+import { Action, Rows, Tool } from '@/shared/ui';
+import { demoHosts } from '@/shared/preview';
+import type { WorkspaceProps } from '@/shared/types';
+export function BroadcastView({ host, onNavigate }: WorkspaceProps) {
+  const [canary, select] = useState(host.alias);
+  const [preview, set] = useState(false);
   return (
-    <EmptyFeatureView
-      icon={Radio}
-      title="Canary Broadcast Rollout"
-      summary="Run commands on one canary host first, compare exit code and output diffs, then promote to remaining targets with auto-stop on failure."
-      cratePath="crates/tiphys-ssh/src/broadcast.rs"
-    />
+    <Tool
+      title="Canary broadcast"
+      sub="Review one result before promoting to the rest of the group."
+      actions={<Action onClick={() => onNavigate('guardrails')}>Inspect command</Action>}
+    >
+      <textarea
+        className="editor"
+        aria-label="Broadcast command"
+        rows={3}
+        defaultValue="systemctl is-active nginx"
+        onChange={() => set(false)}
+      />
+      <div className="my-4 flex items-center gap-3 flex-wrap">
+        <Action onClick={() => set(!preview)}>
+          {preview ? 'Clear result' : 'Preview success'}
+        </Action>
+        <Action disabled>Promote batch</Action>
+        <span className="text-muted">Stop on first failure</span>
+      </div>
+      <Rows
+        head={['Canary', 'Host', 'Exit', 'Health check']}
+        rows={demoHosts.slice(0, host.group === 'Production' ? 4 : 8).map((h) => [
+          <input
+            type="radio"
+            aria-label={h.alias}
+            key={h.id}
+            checked={canary === h.alias}
+            onChange={() => {
+              select(h.alias);
+              set(false);
+            }}
+          />,
+          h.alias,
+          preview && canary === h.alias ? '0' : '',
+          preview && canary === h.alias ? 'Passed' : 'Waiting',
+        ])}
+      />
+    </Tool>
   );
 }

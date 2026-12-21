@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import type {
+  ConnectionProvider,
   Environment,
   FirewallVerdict,
   HostProfile,
@@ -11,6 +12,11 @@ import type {
 
 export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+}
+
+export async function listConnectionProviders(): Promise<ConnectionProvider[]> {
+  if (!isTauriRuntime()) return [];
+  return invoke<ConnectionProvider[]>('list_connection_providers');
 }
 
 export async function listSshHosts(): Promise<HostProfile[]> {

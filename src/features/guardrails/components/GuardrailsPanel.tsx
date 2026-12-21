@@ -1,6 +1,5 @@
-import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
-import { checkCommandSafety, redactSecrets } from '@/shared/ipc';
+import { checkCommandSafety, isTauriRuntime, redactSecrets } from '@/shared/ipc';
 import type { Environment, FirewallVerdict, RedactionResult } from '@/shared/types';
 
 export function GuardrailsPanel() {
@@ -10,7 +9,7 @@ export function GuardrailsPanel() {
   const [verdict, setVerdict] = useState<FirewallVerdict | null>(null);
 
   const [secretSample, setSecretSample] = useState(
-    'AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\nDATABASE_PASSWORD=correcthorsebatterystaple\nSERVICE_ENV=production',
+    'DATABASE_PASSWORD=demo_value\nSERVICE_ENV=production',
   );
   const [redacted, setRedacted] = useState<RedactionResult | null>(null);
 
@@ -22,113 +21,104 @@ export function GuardrailsPanel() {
     setRedacted(await redactSecrets(secretSample));
   };
 
+  const desktop = isTauriRuntime();
   return (
-    <div className="grid h-full grid-cols-1 gap-4 overflow-y-auto bg-slate-950 p-5 lg:grid-cols-2">
-      <section className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
-        <div className="flex items-center gap-2">
-          <ShieldAlert className="h-4 w-4 text-teal-300" />
-          <h2 className="text-sm font-semibold text-slate-100">Command Firewall & Paste Shield</h2>
-        </div>
-        <p className="text-xs text-slate-400">
-          Exercises the Rust <code className="text-slate-200">tiphys-core::safety::firewall</code>{' '}
-          engine over Tauri 2 IPC.
-        </p>
-
-        <textarea
-          value={command}
-          onChange={(e) => setCommand(e.target.value)}
-          rows={4}
-          className="rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs text-slate-200 outline-none focus:border-teal-500/50"
-        />
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+    <div className="tool">
+      <h1>Guardrails</h1>
+      <p>
+        {desktop
+          ? 'Inspect commands and mask sample text locally. Nothing runs on a host.'
+          : 'Open the desktop app to inspect commands and redact text.'}
+      </p>
+      <div className="mt-7 grid gap-8 border-t border-line pt-7 min-[1050px]:grid-cols-2">
+        <section>
+          <h2>
+            <label htmlFor="command">Command firewall</label>
+          </h2>
+          <textarea
+            id="command"
+            value={command}
+            onChange={(e) => setCommand(e.target.value)}
+            rows={7}
+            className="editor mt-3"
+            spellCheck={false}
+          />
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             <select
               value={environment}
+              aria-label="Environment"
               onChange={(e) => setEnvironment(e.target.value as Environment)}
-              className="rounded-md border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs text-slate-200"
+              className="field py-1.5"
             >
-              <option value="prod">prod</option>
-              <option value="staging">staging</option>
-              <option value="dev">dev</option>
+              <option value="prod">Production</option>
+              <option value="staging">Staging</option>
+              <option value="dev">Development</option>
             </select>
-            <label className="flex items-center gap-1.5 text-xs text-slate-400">
+            <label className="flex items-center gap-2 text-subtle">
               <input
                 type="checkbox"
                 checked={isPaste}
                 onChange={(e) => setIsPaste(e.target.checked)}
               />
-              simulate paste
+              Pasted
             </label>
+            <button disabled={!desktop} onClick={runFirewall} className="primary-button ml-auto">
+              Inspect
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={runFirewall}
-            className="rounded-md bg-teal-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-teal-400"
-          >
-            Inspect
-          </button>
-        </div>
-
-        {verdict ? (
-          <div className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-xs">
-            <p className="font-semibold text-slate-200">
-              Risk: <span className="text-teal-300 uppercase">{verdict.risk}</span> | Confirm
-              required: {verdict.requiresConfirmation ? 'yes' : 'no'}
-            </p>
-            <ul className="mt-2 space-y-1 text-slate-400">
-              {verdict.findings.length === 0 ? (
-                <li>No risky patterns matched.</li>
-              ) : (
-                verdict.findings.map((f, idx) => (
-                  <li key={`${f.rule}-${idx}`}>
-                    <span className="font-mono text-amber-300">[{f.rule}]</span> {f.message}
+          {verdict && (
+            <div role="status" className="mt-6 border-t border-line pt-4">
+              <span
+                className={
+                  verdict.risk === 'critical'
+                    ? 'text-rose-300'
+                    : verdict.risk === 'caution'
+                      ? 'text-amber-300'
+                      : 'text-accent'
+                }
+              >
+                {verdict.risk === 'safe'
+                  ? 'No risky patterns matched'
+                  : verdict.risk === 'critical'
+                    ? 'Critical risk'
+                    : 'Caution'}
+              </span>
+              {verdict.requiresConfirmation && <p>Confirmation required</p>}
+              <ul className="mt-2 space-y-2 text-subtle">
+                {verdict.findings.map((finding, index) => (
+                  <li key={index}>
+                    <code className="text-xs text-muted">{finding.rule}</code> {finding.message}
                   </li>
-                ))
-              )}
-            </ul>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+        <section className="min-w-0">
+          <h2>
+            <label htmlFor="sample">Secret redaction</label>
+          </h2>
+          <textarea
+            id="sample"
+            value={secretSample}
+            onChange={(e) => setSecretSample(e.target.value)}
+            rows={7}
+            className="editor mt-3"
+            spellCheck={false}
+          />
+          <div className="mt-3 flex justify-end">
+            <button disabled={!desktop} onClick={runRedactor} className="primary-button">
+              Redact
+            </button>
           </div>
-        ) : null}
-      </section>
-
-      <section className="flex flex-col gap-3 rounded-xl border border-slate-800 bg-slate-900/40 p-4">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-teal-300" />
-          <h2 className="text-sm font-semibold text-slate-100">Live Secret Redactor</h2>
-        </div>
-        <p className="text-xs text-slate-400">
-          Masks API tokens, JWTs, PEM blocks, and secret assignments for share-screen mode or
-          incident bundles.
-        </p>
-
-        <textarea
-          value={secretSample}
-          onChange={(e) => setSecretSample(e.target.value)}
-          rows={5}
-          className="rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-xs text-slate-200 outline-none focus:border-teal-500/50"
-        />
-
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={runRedactor}
-            className="rounded-md bg-teal-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-teal-400"
-          >
-            Redact
-          </button>
-        </div>
-
-        {redacted ? (
-          <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
-            <p className="mb-2 text-[11px] font-medium text-teal-300">
-              Redacted {redacted.redactionCount} secret(s)
-            </p>
-            <pre className="whitespace-pre-wrap font-mono text-xs text-slate-200">
-              {redacted.output}
-            </pre>
-          </div>
-        ) : null}
-      </section>
+          {redacted && (
+            <div role="status" className="mt-6 border-t border-line pt-4">
+              <p>Masked matches: {redacted.redactionCount}</p>
+              <pre className="mt-2 p-3 whitespace-pre-wrap wrap-anywhere">{redacted.output}</pre>
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

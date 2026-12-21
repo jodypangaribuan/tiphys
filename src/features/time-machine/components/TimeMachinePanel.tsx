@@ -1,6 +1,5 @@
-import { GitCompareArrows } from 'lucide-react';
 import { useState } from 'react';
-import { diffConfigText, getConfigValidator } from '@/shared/ipc';
+import { diffConfigText, getConfigValidator, isTauriRuntime } from '@/shared/ipc';
 import type { LineDiff, ValidatorSpec } from '@/shared/types';
 
 export function TimeMachinePanel() {
@@ -21,76 +20,87 @@ export function TimeMachinePanel() {
     setValidator(nextValidator);
   };
 
+  const desktop = isTauriRuntime();
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto bg-slate-950 p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <GitCompareArrows className="h-4 w-4 text-teal-300" />
-          <h2 className="text-sm font-semibold text-slate-100">Config Time Machine Diff</h2>
-        </div>
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={remotePath}
-            onChange={(e) => setRemotePath(e.target.value)}
-            className="w-64 rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-slate-200 outline-none focus:border-teal-500/50"
+    <div className="tool">
+      <h1>Time Machine</h1>
+      <p>
+        {desktop
+          ? 'Compare two revisions and see which validator applies to this path.'
+          : 'Open the desktop app to compare revisions and find a validator.'}
+      </p>
+      <div className="mt-7 flex items-center gap-3 border-t border-line pt-7">
+        <input
+          value={remotePath}
+          aria-label="Config path"
+          onChange={(e) => setRemotePath(e.target.value)}
+          className="field flex-1 font-mono text-[13px]"
+          spellCheck={false}
+        />
+        <button disabled={!desktop} onClick={runDiff} className="primary-button min-h-9">
+          Compare
+        </button>
+      </div>
+      <div className="mt-6 grid gap-4 min-[875px]:grid-cols-2">
+        <label className="min-w-0 font-medium">
+          Original
+          <textarea
+            value={before}
+            onChange={(e) => setBefore(e.target.value)}
+            rows={9}
+            className="editor mt-2 font-normal"
+            spellCheck={false}
           />
-          <button
-            type="button"
-            onClick={runDiff}
-            className="rounded-md bg-teal-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-teal-400"
-          >
-            Compute Diff
-          </button>
-        </div>
+        </label>
+        <label className="min-w-0 font-medium">
+          Draft
+          <textarea
+            value={after}
+            onChange={(e) => setAfter(e.target.value)}
+            rows={9}
+            className="editor mt-2 font-normal"
+            spellCheck={false}
+          />
+        </label>
       </div>
-
-      {validator ? (
-        <div className="rounded-lg border border-teal-500/30 bg-teal-500/10 px-3 py-2 text-xs text-teal-200">
-          Pre-save validator: <code className="font-semibold">{validator.command}</code> (
-          {validator.description})
-        </div>
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <textarea
-          value={before}
-          onChange={(e) => setBefore(e.target.value)}
-          rows={8}
-          className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 font-mono text-xs text-slate-200 outline-none focus:border-teal-500/50"
-        />
-        <textarea
-          value={after}
-          onChange={(e) => setAfter(e.target.value)}
-          rows={8}
-          className="rounded-lg border border-slate-800 bg-slate-900/50 p-3 font-mono text-xs text-slate-200 outline-none focus:border-teal-500/50"
-        />
-      </div>
-
-      {diff ? (
-        <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/40">
-          <div className="flex items-center gap-3 border-b border-slate-800 px-3 py-2 text-xs">
-            <span className="text-emerald-400">+{diff.additions}</span>
-            <span className="text-rose-400">-{diff.deletions}</span>
+      {diff && (
+        <section className="mt-6 border-t border-line pt-5" aria-live="polite">
+          <div className="mb-3 flex items-center gap-3 font-medium">
+            Changes
+            <span className="font-mono text-accent">+{diff.additions}</span>
+            <span className="font-mono text-rose-300">-{diff.deletions}</span>
           </div>
-          <pre className="overflow-x-auto p-3 font-mono text-xs leading-6">
-            {diff.lines.map((line, idx) => {
-              const style =
-                line.tag === 'insert'
-                  ? 'bg-emerald-500/10 text-emerald-300'
-                  : line.tag === 'delete'
-                    ? 'bg-rose-500/10 text-rose-300'
-                    : 'text-slate-400';
-              const prefix = line.tag === 'insert' ? '+' : line.tag === 'delete' ? '-' : ' ';
-              return (
-                <div key={idx} className={`px-2 ${style}`}>
-                  {prefix} {line.content.replace(/\n$/, '')}
-                </div>
-              );
-            })}
+          <pre className="py-2">
+            {diff.lines.map((line, index) => (
+              <span
+                key={index}
+                className={`block px-3 ${
+                  line.tag === 'insert'
+                    ? 'bg-teal-400/10 text-teal-200'
+                    : line.tag === 'delete'
+                      ? 'bg-rose-400/10 text-rose-200'
+                      : 'text-subtle'
+                }`}
+              >
+                <span className="mr-3 inline-block w-5 text-right text-muted select-none">
+                  {line.oldIndex}
+                </span>
+                <span className="mr-3 inline-block w-5 text-right text-muted select-none">
+                  {line.newIndex}
+                </span>
+                {line.tag === 'insert' ? '+ ' : line.tag === 'delete' ? '- ' : '  '}
+                {line.content.replace(/\n$/, '')}
+              </span>
+            ))}
           </pre>
-        </div>
-      ) : null}
+          {validator && (
+            <p className="mt-4">
+              Suggested validator <code className="text-ink">{validator.command}</code>.{' '}
+              {validator.description}
+            </p>
+          )}
+        </section>
+      )}
     </div>
   );
 }

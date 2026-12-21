@@ -24,3 +24,9 @@ pub async fn list_ssh_hosts(app: AppHandle) -> CommandResult<Vec<HostProfile>> {
         .map_err(|err| AppError::Core(err.to_string()))?
         .map_err(AppError::from)
 }
+
+/// List provider availability without reading local files or opening a connection.
+#[tauri::command]
+pub fn list_connection_providers() -> &'static [tiphys_core::connection::Provider] {
+    tiphys_core::connection::PROVIDERS
+}

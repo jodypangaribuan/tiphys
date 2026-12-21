@@ -3,7 +3,9 @@ name = "tiphys-core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Core host model, SSH config parser, secret redaction, and prod command firewall for tiphys."
+authors.workspace = true
+repository.workspace = true
+description = "Connection inventory, session and file models, access policies and diagnostics for tiphys."
 
 [lints]
 workspace = true
@@ -14,5 +16,3 @@ regex.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tracing.workspace = true
-zeroize.workspace = true
