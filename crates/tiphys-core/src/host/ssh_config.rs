@@ -2,7 +2,7 @@
 //! `Port`, `IdentityFile`, `ProxyJump`, and `# tiphys:ignore`.
 
 use crate::error::{CoreError, Result};
-use crate::host::HostProfile;
+use crate::host::profile::HostProfile;
 use std::fs;
 use std::path::{Path, PathBuf};
 

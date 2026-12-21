@@ -1,5 +1,5 @@
 import { Eye, EyeOff, RefreshCw, ShieldCheck } from 'lucide-react';
-import type { HostProfile } from '@/lib/types';
+import type { HostProfile } from '@/shared/types';
 
 interface TopBarProps {
   selectedHost: HostProfile | null;

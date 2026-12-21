@@ -4,7 +4,9 @@ use anyhow::{Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use std::io::{self, Read};
 use std::path::PathBuf;
-use tiphys_core::{CommandFirewall, Environment, SecretRedactor, parse_ssh_config_file};
+use tiphys_core::{
+    CommandFirewall, Environment, SecretRedactor, parse_ssh_config_file, validator_for_path,
+};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -38,6 +40,11 @@ enum Commands {
         /// Treat input as clipboard paste data.
         #[arg(long)]
         paste: bool,
+    },
+    /// Show the syntax validator recommended for a remote config path.
+    Validator {
+        /// Remote config file path (for example `/etc/nginx/nginx.conf`).
+        path: String,
     },
     /// Redact secrets read from standard input.
     Redact,
@@ -95,6 +102,10 @@ fn main() -> Result<()> {
             let verdict = CommandFirewall::new().inspect(&command, env.into(), paste);
             println!("{}", serde_json::to_string_pretty(&verdict)?);
         }
+        Commands::Validator { path } => match validator_for_path(&path) {
+            Some(spec) => println!("{}", serde_json::to_string_pretty(&spec)?),
+            None => println!("null"),
+        },
         Commands::Redact => {
             let mut buffer = String::new();
             io::stdin()

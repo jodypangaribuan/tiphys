@@ -4,8 +4,10 @@ import type {
   FirewallVerdict,
   HostProfile,
   LineDiff,
+  OutputLensMatch,
   RedactionResult,
-} from './types';
+  ValidatorSpec,
+} from '@/shared/types';
 
 export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -63,4 +65,28 @@ export async function diffConfigText(before: string, after: string): Promise<Lin
     };
   }
   return invoke<LineDiff>('diff_config_text', { before, after });
+}
+
+export async function getConfigValidator(remotePath: string): Promise<ValidatorSpec | null> {
+  if (!isTauriRuntime()) {
+    return null;
+  }
+  return invoke<ValidatorSpec | null>('get_config_validator', { remotePath });
+}
+
+export async function detectLens(
+  command: string,
+  sampleOutput: string,
+): Promise<OutputLensMatch | null> {
+  if (!isTauriRuntime()) {
+    return null;
+  }
+  return invoke<OutputLensMatch | null>('detect_lens', { command, sampleOutput });
+}
+
+export async function checkReadonlyCommand(command: string): Promise<boolean> {
+  if (!isTauriRuntime()) {
+    return false;
+  }
+  return invoke<boolean>('check_readonly_command', { command });
 }

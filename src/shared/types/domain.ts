@@ -31,6 +31,17 @@ export interface RedactionResult {
   redactionCount: number;
 }
 
+export interface ValidatorSpec {
+  kind: string;
+  command: string;
+  description: string;
+}
+
+export interface OutputLensMatch {
+  kind: string;
+  label: string;
+}
+
 export type DiffTag = 'equal' | 'delete' | 'insert';
 
 export interface DiffLine {
@@ -46,4 +57,16 @@ export interface LineDiff {
   lines: DiffLine[];
 }
 
-export type ActiveView = 'terminal' | 'sftp' | 'guardrails' | 'timemachine';
+export type NavSectionId =
+  | 'terminal'
+  | 'sftp'
+  | 'guardrails'
+  | 'time-machine'
+  | 'drift'
+  | 'broadcast'
+  | 'memory'
+  | 'topology'
+  | 'tunnels'
+  | 'incidents'
+  | 'radar'
+  | 'sharing';

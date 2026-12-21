@@ -1,21 +1,15 @@
-import {
-  FolderSync,
-  GitCompareArrows,
-  Search,
-  Server,
-  ShieldAlert,
-  TerminalSquare,
-} from 'lucide-react';
+import { Search, Server } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { ActiveView, Environment, HostProfile } from '@/lib/types';
+import { NAV_ITEMS } from '@/app/navigation';
+import type { Environment, HostProfile, NavSectionId } from '@/shared/types';
 
-interface SidebarProps {
+interface HostSidebarProps {
   hosts: HostProfile[];
   selectedAlias: string | null;
-  activeView: ActiveView;
+  activeSection: NavSectionId;
   loading: boolean;
   onSelectHost: (alias: string) => void;
-  onChangeView: (view: ActiveView) => void;
+  onChangeSection: (section: NavSectionId) => void;
 }
 
 const ENV_BADGE: Record<Environment, string> = {
@@ -24,21 +18,20 @@ const ENV_BADGE: Record<Environment, string> = {
   dev: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
 };
 
-const NAV_ITEMS: Array<{ id: ActiveView; label: string; icon: typeof TerminalSquare }> = [
-  { id: 'terminal', label: 'Terminal', icon: TerminalSquare },
-  { id: 'sftp', label: 'Files (SFTP)', icon: FolderSync },
-  { id: 'guardrails', label: 'Guardrails', icon: ShieldAlert },
-  { id: 'timemachine', label: 'Time Machine', icon: GitCompareArrows },
+const GROUPS: Array<{ id: 'core' | 'ops' | 'network'; label: string }> = [
+  { id: 'core', label: 'Cockpit' },
+  { id: 'ops', label: 'Operations' },
+  { id: 'network', label: 'Network & Access' },
 ];
 
-export function Sidebar({
+export function HostSidebar({
   hosts,
   selectedAlias,
-  activeView,
+  activeSection,
   loading,
   onSelectHost,
-  onChangeView,
-}: SidebarProps) {
+  onChangeSection,
+}: HostSidebarProps) {
   const [query, setQuery] = useState('');
 
   const filtered = useMemo(() => {
@@ -61,26 +54,35 @@ export function Sidebar({
         </div>
       </div>
 
-      <nav className="space-y-0.5 border-b border-slate-800/80 p-2">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = activeView === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onChangeView(item.id)}
-              className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition ${
-                active
-                  ? 'bg-teal-500/15 text-teal-200'
-                  : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5" />
-              {item.label}
-            </button>
-          );
-        })}
+      <nav className="max-h-80 overflow-y-auto border-b border-slate-800/80 p-2">
+        {GROUPS.map((group) => (
+          <div key={group.id} className="mb-2 last:mb-0">
+            <p className="px-2 pb-1 text-[10px] font-semibold tracking-wider text-slate-600 uppercase">
+              {group.label}
+            </p>
+            <div className="space-y-0.5">
+              {NAV_ITEMS.filter((item) => item.group === group.id).map((item) => {
+                const Icon = item.icon;
+                const active = activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onChangeSection(item.id)}
+                    className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition ${
+                      active
+                        ? 'bg-teal-500/15 text-teal-200'
+                        : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </nav>
 
       <div className="p-2.5">

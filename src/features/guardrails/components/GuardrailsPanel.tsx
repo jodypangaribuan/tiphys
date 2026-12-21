@@ -1,7 +1,7 @@
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
-import { checkCommandSafety, redactSecrets } from '@/lib/ipc';
-import type { Environment, FirewallVerdict, RedactionResult } from '@/lib/types';
+import { checkCommandSafety, redactSecrets } from '@/shared/ipc';
+import type { Environment, FirewallVerdict, RedactionResult } from '@/shared/types';
 
 export function GuardrailsPanel() {
   const [command, setCommand] = useState('rm -rf /var/www/app');
@@ -30,8 +30,8 @@ export function GuardrailsPanel() {
           <h2 className="text-sm font-semibold text-slate-100">Command Firewall & Paste Shield</h2>
         </div>
         <p className="text-xs text-slate-400">
-          Exercises the Rust <code className="text-slate-200">tiphys-core</code> firewall over
-          Tauri 2 IPC.
+          Exercises the Rust <code className="text-slate-200">tiphys-core::safety::firewall</code>{' '}
+          engine over Tauri 2 IPC.
         </p>
 
         <textarea

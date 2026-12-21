@@ -29,6 +29,9 @@ pub fn run() {
             commands::safety::check_command_safety,
             commands::safety::redact_secrets,
             commands::sync::diff_config_text,
+            commands::ops::get_config_validator,
+            commands::ops::detect_lens,
+            commands::ops::check_readonly_command,
         ])
         .run(tauri::generate_context!());
 

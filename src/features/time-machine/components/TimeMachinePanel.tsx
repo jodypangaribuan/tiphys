@@ -1,34 +1,56 @@
 import { GitCompareArrows } from 'lucide-react';
 import { useState } from 'react';
-import { diffConfigText } from '@/lib/ipc';
-import type { LineDiff } from '@/lib/types';
+import { diffConfigText, getConfigValidator } from '@/shared/ipc';
+import type { LineDiff, ValidatorSpec } from '@/shared/types';
 
 export function TimeMachinePanel() {
+  const [remotePath, setRemotePath] = useState('/etc/nginx/sites-enabled/app.conf');
   const [before, setBefore] = useState('server {\n  listen 80;\n  server_name example.com;\n}\n');
   const [after, setAfter] = useState(
     'server {\n  listen 443 ssl http2;\n  server_name example.com;\n  ssl_protocols TLSv1.3;\n}\n',
   );
   const [diff, setDiff] = useState<LineDiff | null>(null);
+  const [validator, setValidator] = useState<ValidatorSpec | null>(null);
 
   const runDiff = async () => {
-    setDiff(await diffConfigText(before, after));
+    const [nextDiff, nextValidator] = await Promise.all([
+      diffConfigText(before, after),
+      getConfigValidator(remotePath),
+    ]);
+    setDiff(nextDiff);
+    setValidator(nextValidator);
   };
 
   return (
     <div className="flex h-full flex-col gap-4 overflow-y-auto bg-slate-950 p-5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <GitCompareArrows className="h-4 w-4 text-teal-300" />
           <h2 className="text-sm font-semibold text-slate-100">Config Time Machine Diff</h2>
         </div>
-        <button
-          type="button"
-          onClick={runDiff}
-          className="rounded-md bg-teal-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-teal-400"
-        >
-          Compute Diff
-        </button>
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={remotePath}
+            onChange={(e) => setRemotePath(e.target.value)}
+            className="w-64 rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1.5 font-mono text-xs text-slate-200 outline-none focus:border-teal-500/50"
+          />
+          <button
+            type="button"
+            onClick={runDiff}
+            className="rounded-md bg-teal-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-teal-400"
+          >
+            Compute Diff
+          </button>
+        </div>
       </div>
+
+      {validator ? (
+        <div className="rounded-lg border border-teal-500/30 bg-teal-500/10 px-3 py-2 text-xs text-teal-200">
+          Pre-save validator: <code className="font-semibold">{validator.command}</code> (
+          {validator.description})
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <textarea

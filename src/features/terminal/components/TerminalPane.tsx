@@ -2,7 +2,7 @@ import { FitAddon } from '@xterm/addon-fit';
 import { WebLinksAddon } from '@xterm/addon-web-links';
 import { Terminal } from '@xterm/xterm';
 import { useEffect, useRef } from 'react';
-import type { HostProfile } from '@/lib/types';
+import type { HostProfile } from '@/shared/types';
 
 interface TerminalPaneProps {
   selectedHost: HostProfile | null;
@@ -35,9 +35,15 @@ export function TerminalPane({ selectedHost, redactMode }: TerminalPaneProps) {
     term.open(el);
     fitAddon.fit();
 
-    term.writeln('\x1b[36mtiphys v0.1.0\x1b[0m  a terminal cockpit built in rust because my servers deserve better.');
-    term.writeln('\x1b[90mSSH transport backend (russh + russh-sftp) will attach to this canvas next.\x1b[0m');
-    term.writeln('\x1b[90mUse the Guardrails and Time Machine tabs to exercise the live Rust core IPC right now.\x1b[0m\r\n');
+    term.writeln(
+      '\x1b[36mtiphys v0.1.0\x1b[0m  a terminal cockpit built in rust because my servers deserve better.',
+    );
+    term.writeln(
+      '\x1b[90mSSH transport (russh + russh-sftp) and Smart Output Lens attach to this pane.\x1b[0m',
+    );
+    term.writeln(
+      '\x1b[90mUse Guardrails and Time Machine to exercise the live Rust core IPC right now.\x1b[0m\r\n',
+    );
 
     const handleResize = () => fitAddon.fit();
     window.addEventListener('resize', handleResize);
