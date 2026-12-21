@@ -3,14 +3,19 @@
 //! This crate has zero UI or Tauri dependencies so it can be reused by the
 //! desktop app, CLI companion, TUI client, and scoped MCP server.
 
+pub mod access;
+pub mod connection;
 pub mod error;
+pub mod files;
 pub mod host;
 pub mod incident;
 pub mod lens;
 pub mod memory;
+pub mod monitoring;
 pub mod radar;
 pub mod safety;
 pub mod sharing;
+pub mod terminal;
 
 pub use error::{CoreError, Result};
 pub use host::{
