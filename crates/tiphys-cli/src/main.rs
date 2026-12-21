@@ -21,6 +21,12 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Commands {
+    /// List connection providers and their availability without reading any host data.
+    Providers {
+        /// Print machine-readable provider metadata.
+        #[arg(long)]
+        json: bool,
+    },
     /// List hosts discovered from an OpenSSH config file.
     Hosts {
         /// Optional path to SSH config (defaults to `~/.ssh/config`).
@@ -75,6 +81,16 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
 
     match cli.command {
+        Commands::Providers { json } => {
+            use tiphys_core::connection::PROVIDERS;
+            if json {
+                println!("{}", serde_json::to_string_pretty(PROVIDERS)?);
+            } else {
+                for item in PROVIDERS {
+                    println!("{:<20} {:<14?} {:?}", item.label, item.group, item.status);
+                }
+            }
+        }
         Commands::Hosts { config, json } => {
             let path = match config {
                 Some(p) => p,

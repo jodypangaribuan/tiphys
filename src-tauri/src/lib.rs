@@ -26,6 +26,7 @@ pub fn run() {
         .manage(app_state)
         .invoke_handler(tauri::generate_handler![
             commands::hosts::list_ssh_hosts,
+            commands::hosts::list_connection_providers,
             commands::safety::check_command_safety,
             commands::safety::redact_secrets,
             commands::sync::diff_config_text,
