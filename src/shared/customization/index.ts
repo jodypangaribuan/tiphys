@@ -1,11 +1,11 @@
+export { CustomizationProvider } from './store';
+export { useCustomization } from './context';
 export {
   ACCENT_PRESETS,
   COLOR_SWATCHES,
-  CustomizationProvider,
   type GuardLevel,
   type HostCategory,
   guardLevelDescription,
   guardLevelLabel,
   hexWithAlpha,
-  useCustomization,
-} from './store';
+} from './helpers';
