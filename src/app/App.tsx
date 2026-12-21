@@ -18,9 +18,8 @@ const compact = window.matchMedia('(max-width: 799px)');
 const narrow = window.matchMedia('(max-width: 1099px)');
 
 export default function App() {
-  const [page, setPage] = useState<NavSectionId>('terminal');
+  const [page, setPage] = useState<NavSectionId>('inventory');
   const [collapsed, collapse] = useState(narrow.matches);
-  const [explore, showHosts] = useState(!narrow.matches);
   const [overlay, setOverlay] = useState<'menu' | 'inspector' | 'hosts' | 'search' | 'new' | null>(
     null,
   );
@@ -51,11 +50,10 @@ export default function App() {
     tabStrip.current
       ?.querySelector('[data-active=true]')
       ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [host, page, tabs, collapsed, explore]);
+  }, [host, page, tabs, collapsed]);
   useEffect(() => {
     const resize = () => {
       collapse(narrow.matches);
-      showHosts(!narrow.matches);
       setOverlay(null);
     };
     const keys = (e: KeyboardEvent) => {
@@ -130,17 +128,12 @@ export default function App() {
           />
           {page === 'terminal' ? (
             <div className="session-layout">
-              {explore && (
-                <aside className="explorer">
-                  <HostSidebar host={host} onNavigate={navigate} onPick={pick} tabs={tabs} />
-                </aside>
-              )}
               <div className="session-content">
                 <div className="tabs">
                   <IconButton
-                    title="Toggle host list"
-                    aria-pressed={explore || overlay === 'hosts'}
-                    onClick={() => (narrow.matches ? setOverlay('hosts') : showHosts(!explore))}
+                    title="Browse hosts"
+                    aria-pressed={overlay === 'hosts'}
+                    onClick={() => setOverlay('hosts')}
                   >
                     <PanelLeft strokeWidth={1.85} />
                   </IconButton>
@@ -170,10 +163,11 @@ export default function App() {
                     <Sail width={47} height={47} />
                     <h1>Choose a host</h1>
                     <p>
-                      Select a host to preview a terminal session. No connection will be opened.
+                      Open Host inventory to pick a server and launch a terminal preview. No
+                      connection will be opened.
                     </p>
-                    <button className="action" onClick={() => setOverlay('new')}>
-                      Select host
+                    <button className="action" onClick={() => navigate('inventory')}>
+                      Open host inventory
                     </button>
                   </div>
                 )}
@@ -181,7 +175,13 @@ export default function App() {
             </div>
           ) : (
             <div className="canvas" key={page}>
-              <Workspace page={page} host={host} onNavigate={navigate} onPick={pick} />
+              <Workspace
+                page={page}
+                host={host}
+                tabs={tabs}
+                onNavigate={navigate}
+                onPick={pick}
+              />
             </div>
           )}
         </main>

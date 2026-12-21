@@ -54,11 +54,16 @@ const views = {
 };
 export function Workspace({
   page,
+  tabs = [],
   ...props
 }: WorkspaceProps & {
   page: Exclude<NavSectionId, 'terminal'>;
+  tabs?: PreviewHost[];
   onPick: (host: PreviewHost) => void;
 }) {
+  if (page === 'inventory') {
+    return <Inventory {...props} tabs={tabs} />;
+  }
   const View = views[page];
   return <View {...props} />;
 }

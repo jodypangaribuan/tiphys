@@ -25,17 +25,17 @@ export type Area = (typeof areas)[number][0];
 
 // The search index doubles as the navigation model. IDs correspond to docs/FEATURES.md.
 export const pages = {
-  terminal: [
-    'Hosts',
-    'Terminal',
-    'split panes broadcast output highlighting timestamps commands',
-    'T1 T2 T3 T6 T7 T8 T11 #9',
-  ],
   inventory: [
     'Hosts',
     'Host inventory',
     'folders groups tags workspace OpenSSH import ~/.ssh/config Include ProxyJump',
     'H1 H2',
+  ],
+  terminal: [
+    'Hosts',
+    'Terminal',
+    'split panes broadcast output highlighting timestamps commands',
+    'T1 T2 T3 T6 T7 T8 T11 #9',
   ],
   connections: [
     'Hosts',

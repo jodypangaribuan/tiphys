@@ -3,6 +3,8 @@
 @import '@fontsource-variable/geist-mono';
 @import './app/workspace.css';
 @import './app/login.css';
+@import './features/hosts/inventory.css';
+@import './features/settings/appearance.css';
 @import './features/terminal/terminal.css';
 @import './shared/ui/controls.css';
 
